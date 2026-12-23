@@ -8,7 +8,3 @@ export { AssignCategorySheet, type AssignCategorySheetProps, type AssignCategory
 export { useTransactions, usePendingSummary, useAccounts } from './hooks/useTransactions'
 export { transactionsApi, toTx, type CreateTransactionInput, type CreateTransactionRequest, type TransactionResponse, type FinancialAccountResponse } from './api/transactionsApi'
 export { groupByDay, dayLabel, relativeTime } from './lib/group'
-export {
-  mockAccounts, mockCategories, fetchMockTransactions, fetchMockPending, getMockPendingSummary,
-  mockReconcilePending, mockCreateTransaction,
-} from './api/mockTransactions'

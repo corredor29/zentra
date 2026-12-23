@@ -1,7 +1,5 @@
 import { api } from '@/shared/api/http'
 import { DEBT_PATHS } from '@/shared/api/paths'
-import { useMocks } from '@/shared/lib/config'
-import * as mock from './mockDebts'
 import { withNextDue } from '../lib'
 import type {
   AddSavingsGoalMilestoneRequest, CreateDebtRequest, CreateSavingsGoalRequest, CreditCardProfile, CreditCardProfileRequest,
@@ -41,7 +39,7 @@ const toGoal = (o: Loose): SavingsGoal => ({
   isAchieved: b(o, 'isAchieved'), milestones: arr(pick(o, 'milestones')).map(toMilestone),
 })
 
-const real = {
+export const debtsApi = {
   listDebtTypes: async () => arr(await api.get<unknown>(DEBT_PATHS.debtTypes)).map(toDebtType),
   listDebts: async () => arr(await api.get<unknown>(DEBT_PATHS.debts)).map(toDebt),
   getDebt: async (id: string) => { const o = await api.get<Loose>(DEBT_PATHS.debt(id)); return o ? toDebt(o) : null },
@@ -63,11 +61,3 @@ const real = {
   addMilestone: async (body: AddSavingsGoalMilestoneRequest) => { await api.post<unknown>(DEBT_PATHS.addMilestone, body) },
   reachMilestone: async (milestoneId: string) => { await api.patch<unknown>(DEBT_PATHS.reachMilestone(milestoneId)) },
 }
-
-const mocked: typeof real = {
-  ...real,
-  listDebtTypes: mock.fetchMockDebtTypes, listDebts: mock.fetchMockDebts, getDebt: mock.fetchMockDebt, listInstallments: mock.fetchMockInstallments,
-  payInstallment: mock.mockPayInstallment, getCreditCardProfile: mock.fetchMockCardProfile, listGoals: mock.fetchMockGoals, getGoal: mock.fetchMockGoal,
-}
-
-export const debtsApi: typeof real = useMocks ? mocked : real

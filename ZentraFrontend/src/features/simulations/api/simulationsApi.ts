@@ -1,8 +1,6 @@
 import { budgetsApi } from '@/features/budgets/api/budgetsApi'
 import { api } from '@/shared/api/http'
 import { SIMULATION_PATHS } from '@/shared/api/paths'
-import { useMocks } from '@/shared/lib/config'
-import * as mock from './mockSimulations'
 import type { PurchaseSimulationRequest, PurchaseSimulationResult, SuggestedCut } from '../types'
 
 // TODO(swagger): shapes provisional. Normalizers accept camelCase or PascalCase. No client-side amortization/ratio math.
@@ -27,7 +25,7 @@ const toPurchase = (o: Loose): PurchaseSimulationResult => ({
   recommended: s(o, 'recommended')?.toUpperCase() as PurchaseSimulationResult['recommended'],
 })
 
-const real = {
+export const simulationsApi = {
   simulatePurchase: async (req: PurchaseSimulationRequest): Promise<PurchaseSimulationResult> => {
     const period = await budgetsApi.getCurrentPeriod()
     const result = toPurchase(await api.post<Loose>(SIMULATION_PATHS.purchase, {
@@ -39,6 +37,3 @@ const real = {
   },
   // Payoff (snowball/avalanche): no endpoint in Swagger — removed. See usePayoffSimulation stub.
 }
-const mocked: typeof real = { simulatePurchase: mock.mockSimulatePurchase }
-
-export const simulationsApi: typeof real = useMocks ? mocked : real

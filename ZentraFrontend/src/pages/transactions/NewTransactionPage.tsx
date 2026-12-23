@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { invalidate } from '@/shared/api/invalidation'
-import { useMocks } from '@/shared/lib/config'
-import { BudgetHeader, ReassignBudgetSheet, blockedCategoryIds, budgetsApi, mockRegisterSpend, toReassignSources, toReassignTarget, useDashboard, useOverdraft } from '@/features/budgets'
+import { BudgetHeader, ReassignBudgetSheet, blockedCategoryIds, budgetsApi, toReassignSources, toReassignTarget, useDashboard, useOverdraft } from '@/features/budgets'
 import { QuickAddForm, transactionsApi, type QuickAddValues } from '@/features/transactions'
 import { SkeletonBlock, useSignals } from '@/shared/ui'
 
@@ -29,7 +28,6 @@ export default function NewTransactionPage() {
     try {
       const period = await budgetsApi.getCurrentPeriod()
       await transactionsApi.create({ ...values, monthlyPeriodId: period.id })
-      if (useMocks) await mockRegisterSpend(values.categoryId, values.amount) // real API recalculates + emits DailyLimitUpdated
       invalidate('transactions', 'dashboard')
     } catch (e) {
       setSaving(false)

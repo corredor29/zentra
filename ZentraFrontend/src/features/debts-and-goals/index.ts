@@ -1,6 +1,5 @@
 export * from './types'
 export { debtsApi } from './api/debtsApi'
-export { mockDebts, mockGoals, mockCardProfile } from './api/mockDebts'
 export { useDebtsOverview, useDebtDetail, useGoalDetail } from './hooks/useDebts'
 export { DEBT_TYPE_LABEL, resolveStatus, statusPill, shortDate, monthYear, withNextDue } from './lib'
 export { NewDebtOrGoalSheet, type NewDebtOrGoalSheetProps } from './components/NewDebtOrGoalSheet'

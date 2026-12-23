@@ -29,7 +29,6 @@ export const secondaryNavItems: SecondaryNavItem[] = [
   { to: '/debts', label: 'Deudas y metas', hint: 'Deudas · metas' },
   { to: '/simulator', label: 'Simulador', hint: '¿Y si pago extra?' },
   { to: '/catalogs', label: 'Catálogos', hint: 'Categorías · cuentas' },
-  { to: '/auth/devices', label: 'Dispositivos y sesiones', hint: 'Equipos ligados' },
   { to: '/settings', label: 'Ajustes', hint: 'COP · ES' },
 ]
 

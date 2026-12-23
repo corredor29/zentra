@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -17,42 +18,47 @@ import com.getcapacitor.annotation.CapacitorPlugin
 @CapacitorPlugin(name = "BankCapture")
 class BankCapturePlugin : Plugin() {
 
+    override fun load() {
+        onCaptured = { notifyListeners("captured", JSObject()) }
+    }
+
+    override fun handleOnDestroy() {
+        onCaptured = null
+    }
+
     @PluginMethod
     fun configure(call: PluginCall) {
-        val owner = call.getString("userId")
-        val url = call.getString("apiBaseUrl")
-        val device = call.getString("deviceIdentifier")
-        val secret = call.getString("webhookSecretKey")
         val packages = call.getArray("bankPackages")?.toList<String>()
-        if (owner == null || url == null || device == null || secret == null || packages == null) {
-            call.reject("Faltan datos para activar la captura.")
+        if (packages == null) {
+            call.reject("Faltan los bancos.")
             return
         }
-        val settings = CaptureSettings(context)
-        if (settings.ownerId != owner) CaptureQueue.get(context).clear()
-        settings.configure(owner, CaptureSettings.Account(url, device, secret), packages.toSet())
-        CaptureWorker.enqueue(context, restart = true)
+        CaptureSettings(context).configure(packages.toSet())
         call.resolve()
     }
 
     @PluginMethod
-    fun stop(call: PluginCall) {
-        CaptureSettings(context).stop()
+    fun pending(call: PluginCall) {
+        val notices = JSArray()
+        for (notice in CaptureQueue.get(context).pending()) {
+            notices.put(JSObject().put("id", notice.id).put("bankPackage", notice.bankPackage).put("text", notice.text).put("occurredAt", notice.occurredAt))
+        }
+        call.resolve(JSObject().put("notices", notices))
+    }
+
+    @PluginMethod
+    fun markDelivered(call: PluginCall) {
+        call.getString("id")?.let { CaptureQueue.get(context).markDelivered(it) }
         call.resolve()
     }
 
     @PluginMethod
     fun getStatus(call: PluginCall) {
-        val settings = CaptureSettings(context)
         val power = context.getSystemService(PowerManager::class.java)
         call.resolve(JSObject().apply {
             put("hasPermission", context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context))
             put("unrestrictedBattery", power.isIgnoringBatteryOptimizations(context.packageName))
-            put("configured", settings.isConfigured)
-            put("needsLogin", settings.needsLogin)
-            put("pending", CaptureQueue.get(context).pendingCount())
-            put("lastCapturedAt", settings.lastCapturedAt)
-            put("lastSentAt", settings.lastSentAt)
+            put("lastCapturedAt", CaptureSettings(context).lastCapturedAt)
         })
     }
 
@@ -82,5 +88,10 @@ class BankCapturePlugin : Plugin() {
             }
         }
         call.reject("No pudimos abrir los ajustes del teléfono.")
+    }
+
+    companion object {
+        /** Avisa a la app cuando está abierta; cerrada, lee la cola al volver. */
+        @Volatile var onCaptured: (() -> Unit)? = null
     }
 }

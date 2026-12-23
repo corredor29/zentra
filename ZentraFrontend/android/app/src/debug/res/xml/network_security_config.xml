@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Solo en depuración: permite la API local por HTTP mediante "adb reverse tcp:5100 tcp:5100" -->
-<network-security-config>
-    <domain-config cleartextTrafficPermitted="true"><domain>localhost</domain></domain-config>
-</network-security-config>

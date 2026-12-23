@@ -1,8 +1,6 @@
 import { ensureDefaultAccountId } from '@/shared/api/accounts'
 import { api } from '@/shared/api/http'
 import { CATALOG_PATHS, TRANSACTION_PATHS } from '@/shared/api/paths'
-import { useMocks } from '@/shared/lib/config'
-import * as mock from './mockTransactions'
 import type { CatalogAccount, PendingMobileNotificationResponse, ReconcileMobileNotificationRequest, Tx } from '../types'
 
 type Loose = Record<string, unknown>
@@ -91,7 +89,7 @@ export interface CreateTransactionInput {
   financialAccountId?: string
 }
 
-const real = {
+export const transactionsApi = {
   list: async (periodId: string) => (await api.get<(TransactionResponse & Loose)[]>(TRANSACTION_PATHS.byPeriod(periodId))).map(toTx),
   pending: () => api.get<PendingMobileNotificationResponse[]>(TRANSACTION_PATHS.pendingMobile),
   reconcile: (req: ReconcileMobileNotificationRequest) => api.post<unknown>(TRANSACTION_PATHS.reconcileMobile, req),
@@ -114,14 +112,3 @@ const real = {
   },
   accounts: async () => (await api.get<(FinancialAccountResponse & Loose)[]>(CATALOG_PATHS.accounts)).map(toAccount),
 }
-
-const mocked: typeof real = {
-  list: () => mock.fetchMockTransactions(),
-  pending: () => mock.fetchMockPending(),
-  reconcile: (req) => mock.mockReconcilePending(req),
-  dismissPending: async () => undefined,
-  create: (input) => mock.mockCreateTransaction({ ...input, categoryId: input.categoryId ?? '' }),
-  accounts: async () => mock.mockAccounts,
-}
-
-export const transactionsApi: typeof real = useMocks ? mocked : real

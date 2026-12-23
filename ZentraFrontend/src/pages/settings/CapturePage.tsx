@@ -42,15 +42,10 @@ export default function CapturePage() {
   return (
     <section className="pb-40">
       <BudgetHeader kick="Automatización" title="Captura de pagos" backTo="/settings" />
-      <p className="text-[14px] leading-[20px] text-muted">Zentra lee los avisos de tus bancos y registra cada pago, también con la app cerrada. Los avisos de otras apps se descartan en el teléfono.</p>
+      <p className="text-[14px] leading-[20px] text-muted">Zentra lee los avisos de tus bancos también con la app cerrada, y registra los pagos al abrirla. Los avisos de otras apps se descartan en el teléfono.</p>
       {error && <p role="alert" className="mt-4 text-[13px] text-danger">{error}</p>}
       {!status ? <div className="mt-6"><SkeletonBlock h={240} /></div> : (
         <>
-          {(status.needsLogin || !status.configured) && (
-            <p role="alert" className="mt-4 rounded-[16px] bg-[var(--warn-soft)] px-4 py-3 text-[13px] text-warn">
-              La captura está detenida: cierra sesión y vuelve a entrar para reactivarla.{status.pending > 0 && ' Los pagos en espera se conservan.'}
-            </p>
-          )}
           <ul className="mt-6 space-y-3">
             <Step done={status.hasPermission} title="Leer notificaciones" action={status.hasPermission ? 'Revisar permiso' : 'Dar permiso'} onAction={open(bankCapture.openPermissionSettings)}
               body="Activa Zentra en la lista. Si el interruptor sale gris, abre la ficha de la app, toca ⋮ y elige «Permitir ajustes restringidos»." />
@@ -58,9 +53,7 @@ export default function CapturePage() {
               body="En Batería elige «Sin restricciones». En Xiaomi y POCO activa también «Inicio automático»; sin eso el teléfono puede detener la captura." />
           </ul>
           <dl className="s1 divide mt-6 overflow-hidden">
-            {[['Último pago detectado', when(status.lastCapturedAt)], ['Último envío', when(status.lastSentAt)], ['Esperando conexión', String(status.pending)]].map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between gap-3 px-4 py-3"><dt className="text-[14px] text-muted">{label}</dt><dd className="num text-[14px] text-text">{value}</dd></div>
-            ))}
+            <div className="flex items-center justify-between gap-3 px-4 py-3"><dt className="text-[14px] text-muted">Último pago detectado</dt><dd className="num text-[14px] text-text">{when(status.lastCapturedAt)}</dd></div>
           </dl>
         </>
       )}

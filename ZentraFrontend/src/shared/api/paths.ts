@@ -1,16 +1,7 @@
-/**
- * Central REST path table — confirmed against ZentraBackend controllers (Felipe + R2D2 via Dilan, 2026-11-02).
- * Request bodies are documented in README.md and typed in each feature's API module.
- */
-export const AUTH_PATHS = {
-  login: '/api/auth/login', // { email, password, deviceName, devicePlatform, deviceIdentifier } → AuthTokensResponse
-  register: '/api/auth/register',
-  refresh: '/api/auth/refresh-token', // { accessToken, refreshToken, deviceIdentifier }
-  logoutAll: '/api/auth/logout-all', // 204; no single-token logout exists
-  devices: '/api/auth/devices', // GET list / POST register
-  device: (deviceId: string) => `/api/auth/devices/${deviceId}`, // DELETE = revoke this device (used on logout)
-  notificationsUnread: '/api/auth/notifications/unread',
-  notificationRead: (notificationId: string) => `/api/auth/notifications/${notificationId}/read`,
+/** Addresses the screens use. src/local/router.ts answers them. */
+export const NOTICE_PATHS = {
+  unread: '/api/auth/notifications/unread',
+  read: (id: string) => `/api/auth/notifications/${id}/read`,
 } as const
 
 export const BUDGET_PATHS = {

@@ -1,5 +1,4 @@
 export * from './types'
-export { fetchMockWeek, mockCompleteActivity, mockScheduleBacklog } from './api/mockWeek'
 export { useWeekBoard } from './hooks/useWeekBoard'
 export { formatMinutes, formatHours, formatDuration } from './lib/time'
 export { WeekBoard, type WeekBoardProps } from './components/WeekBoard'

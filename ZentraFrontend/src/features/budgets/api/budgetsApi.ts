@@ -1,9 +1,6 @@
 import { ApiError, api } from '@/shared/api/http'
 import { ensureDefaultAccountId } from '@/shared/api/accounts'
 import { BUDGET_PATHS } from '@/shared/api/paths'
-import { sessionChanged } from '@/shared/api/tokenStore'
-import { useMocks } from '@/shared/lib/config'
-import * as mock from './mockDashboard'
 import type {
   BudgetReallocationRequest, BudgetReallocationResponse, CategoryBudgetStatusResponse, DailySafeToSpendResponse, DailySnapshot, IncomeItem,
   MonthlyPeriod, MonthlyPeriodDashboardResponse, ReassignInput,
@@ -90,12 +87,9 @@ const toCategory = (o: Loose) => ({
   groupId: o.categoryGroupId != null ? String(o.categoryGroupId) : o.groupId != null ? String(o.groupId) : undefined,
 })
 
-// ---- Real HTTP -----------------------------------------------------------------------------
 let periodPromise: Promise<MonthlyPeriod> | null = null
-// The cached period belongs to one user.
-sessionChanged.on((s) => { if (!s) periodPromise = null })
 
-const real = {
+export const budgetsApi = {
   /** Opens (or gets) the current month; response is MonthlyPeriodDashboardResponse (200/201). */
   openOrGetDashboard(dailyMaxWorkMinutes = 480): Promise<MonthlyPeriodDashboardResponse> {
     const body: OpenOrGetPeriodRequest = { ...currentYearMonth(), dailyMaxWorkMinutes }
@@ -105,13 +99,13 @@ const real = {
     })
   },
   getCurrentPeriod(): Promise<MonthlyPeriod> {
-    periodPromise ??= real.openOrGetDashboard().then(periodFromDashboard)
+    periodPromise ??= budgetsApi.openOrGetDashboard().then(periodFromDashboard)
       .catch((e) => { periodPromise = null; throw e })
     return periodPromise.then((p) => {
       const now = currentYearMonth()
       if (p.year === now.year && p.month === now.month) return p
       periodPromise = null // the app stayed open past the end of the month
-      return real.openOrGetDashboard().then(periodFromDashboard)
+      return budgetsApi.openOrGetDashboard().then(periodFromDashboard)
     })
   },
   async getDashboard(): Promise<MonthlyPeriodDashboardResponse> {
@@ -120,17 +114,17 @@ const real = {
     try { return await load() } catch (e) {
       // New user, or first visit of the month: the period does not exist until someone opens it.
       if (!(e instanceof ApiError) || e.status !== 404) throw e
-      await real.getCurrentPeriod()
+      await budgetsApi.getCurrentPeriod()
       return load()
     }
   },
   async getIncomes(): Promise<IncomeItem[]> {
-    const p = await real.getCurrentPeriod()
+    const p = await budgetsApi.getCurrentPeriod()
     return (await api.get<(PeriodIncomeSourceResponse & Loose)[]>(BUDGET_PATHS.incomes(p.id))).map((o) => toIncome(o, p))
   },
   /** The form has no account picker: falls back to the default account. */
   async addIncome(input: Omit<IncomeItem, 'id'> & { targetAccountId?: string }): Promise<IncomeItem> {
-    const p = await real.getCurrentPeriod()
+    const p = await budgetsApi.getCurrentPeriod()
     const targetAccountId = input.targetAccountId ?? await ensureDefaultAccountId()
     const body: CreatePeriodIncomeRequest = {
       monthlyPeriodId: p.id, targetAccountId, sourceName: input.source, expectedAmount: input.amount,
@@ -141,15 +135,15 @@ const real = {
   },
   confirmIncome: (incomeId: string) => api.patch<void>(BUDGET_PATHS.confirmIncome(incomeId)),
   async getSnapshots(): Promise<DailySnapshot[]> {
-    const p = await real.getCurrentPeriod()
+    const p = await budgetsApi.getCurrentPeriod()
     return (await api.get<(DailySafeToSpendResponse & Loose)[]>(BUDGET_PATHS.dailySnapshots(p.id))).map(toSnapshot)
   },
   async recalculateSnapshots(): Promise<void> {
-    const p = await real.getCurrentPeriod()
+    const p = await budgetsApi.getCurrentPeriod()
     await api.post<unknown>(BUDGET_PATHS.recalculateDailySnapshots(p.id))
   },
   async getCategory(categoryId: string): Promise<CategoryBudgetStatusResponse | null> {
-    const p = await real.getCurrentPeriod()
+    const p = await budgetsApi.getCurrentPeriod()
     const list = await api.get<CategoryBudgetStatusResponse[]>(BUDGET_PATHS.categoryBudgets(p.id))
     return list.find((c) => c.categoryId === categoryId || c.categoryBudgetId === categoryId) ?? null
   },
@@ -174,7 +168,7 @@ const real = {
    * Upsert a category budget for the current period.
    */
   async upsertCategoryBudget(input: Omit<UpsertCategoryBudgetRequest, 'monthlyPeriodId'>): Promise<CategoryBudgetStatusResponse> {
-    const p = await real.getCurrentPeriod()
+    const p = await budgetsApi.getCurrentPeriod()
     const body: UpsertCategoryBudgetRequest = {
       monthlyPeriodId: p.id,
       categoryId: input.categoryId,
@@ -184,7 +178,7 @@ const real = {
     return api.post<CategoryBudgetStatusResponse>(BUDGET_PATHS.upsertCategoryBudget, body)
   },
   async reassign(input: ReassignInput): Promise<BudgetReallocationResponse> {
-    const p = await real.getCurrentPeriod()
+    const p = await budgetsApi.getCurrentPeriod()
     const body: BudgetReallocationRequest = {
       monthlyPeriodId: p.id, fromCategoryBudgetId: input.fromId, toCategoryBudgetId: input.toId, movedAmount: input.movedAmount,
       reason: 'Cubrir sobregiro',
@@ -192,26 +186,3 @@ const real = {
     return api.post<BudgetReallocationResponse>(BUDGET_PATHS.reallocations, body)
   },
 }
-
-// ---- Mock ----------------------------------------------------------------------------------
-const mocked = {
-  openOrGetDashboard: () => mock.fetchMockDashboard(),
-  getCurrentPeriod: () => mock.fetchMockPeriod(),
-  recalculateSnapshots: async () => undefined,
-  getDashboard: () => mock.fetchMockDashboard(),
-  getIncomes: () => mock.fetchMockIncomes(),
-  addIncome: ({ targetAccountId: _t, ...input }: Omit<IncomeItem, 'id'> & { targetAccountId?: string }) => mock.mockAddIncome(input),
-  confirmIncome: async () => undefined,
-  getSnapshots: () => mock.fetchMockSnapshots(),
-  getCategory: (id: string) => mock.fetchMockCategory(id),
-  listCategories: async () => (await mock.fetchMockDashboard()).categoryBudgets.map((c) => ({
-    id: c.categoryId, name: c.categoryName, iconName: c.iconName, colorHex: c.colorHex, groupId: undefined as string | undefined,
-  })),
-  createCategory: async (input: { categoryGroupId: string; name: string; colorHex?: string; iconName?: string }) => ({
-    id: 'cat_' + String(Date.now()), name: input.name, iconName: input.iconName ?? 'tag', colorHex: input.colorHex ?? '#16A34A', groupId: input.categoryGroupId,
-  }),
-  upsertCategoryBudget: (input: Omit<UpsertCategoryBudgetRequest, 'monthlyPeriodId'>) => mock.mockUpsertCategoryBudget(input),
-  reassign: (input: ReassignInput) => mock.mockReassignBudget(input),
-}
-
-export const budgetsApi: typeof real = useMocks ? mocked : real

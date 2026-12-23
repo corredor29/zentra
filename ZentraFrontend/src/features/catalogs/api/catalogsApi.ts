@@ -1,7 +1,5 @@
 import { api } from '@/shared/api/http'
 import { BUDGET_PATHS, CATALOG_PATHS } from '@/shared/api/paths'
-import { useMocks } from '@/shared/lib/config'
-import { mockCatalogsApi } from './mockCatalogs'
 import type { AccountKind, AccountType, CatalogsAccount, CatalogsCategory, CategoryGroup, CreateAccountInput, Institution, Merchant } from '../types'
 
 // TODO(swagger): institutions / category-groups / merchants / account-types shapes are assumed. Normalizers accept camelCase or PascalCase.
@@ -29,7 +27,7 @@ const toGroup = (o: Loose): CategoryGroup => { const id = s(o, 'id', 'categoryGr
 const toMerchant = (o: Loose): Merchant => ({ id: s(o, 'id', 'merchantId') ?? '', name: s(o, 'name', 'merchantName') ?? '',
   defaultCategoryId: s(o, 'defaultCategoryId'), defaultCategoryName: s(o, 'defaultCategoryName'), institutionId: s(o, 'institutionId'), institutionName: s(o, 'institutionName') })
 
-const real: typeof mockCatalogsApi = {
+export const catalogsApi = {
   createAccount: (body: CreateAccountInput) => api.post<unknown>(CATALOG_PATHS.accounts, body),
   listAccounts: async () => arr(await api.get<unknown>(CATALOG_PATHS.accounts)).map(toAccount),
   listAccountTypes: async () => arr(await api.get<unknown>(CATALOG_PATHS.accountTypes)).map(toType),
@@ -43,5 +41,3 @@ const real: typeof mockCatalogsApi = {
   },
   listMerchants: async () => arr(await api.get<unknown>(CATALOG_PATHS.merchants)).map(toMerchant),
 }
-
-export const catalogsApi: typeof real = useMocks ? mockCatalogsApi : real

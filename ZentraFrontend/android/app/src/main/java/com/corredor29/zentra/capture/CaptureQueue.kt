@@ -8,8 +8,8 @@ import android.database.sqlite.SQLiteOpenHelper
 data class CapturedNotice(val id: String, val bankPackage: String, val sourceKey: String, val text: String, val occurredAt: Long)
 
 /**
- * Cola en disco: un pago sale de aquí solo cuando el servidor lo confirma.
- * Los ya enviados se recuerdan unos días, sin su texto, para no repetirlos cuando Android vuelve a entregar un aviso.
+ * Cola en disco: un pago sale de aquí solo cuando la app ya lo guardó.
+ * Los ya entregados se recuerdan unos días, sin su texto, para no repetirlos cuando Android vuelve a entregar un aviso.
  */
 class CaptureQueue private constructor(context: Context) : SQLiteOpenHelper(context, "capture-queue.db", null, 1) {
 
@@ -59,15 +59,8 @@ class CaptureQueue private constructor(context: Context) : SQLiteOpenHelper(cont
             }
         }
 
-    fun pendingCount(): Int =
-        readableDatabase.rawQuery("SELECT COUNT(*) FROM notices WHERE encrypted_text IS NOT NULL", null).use { it.moveToFirst(); it.getInt(0) }
-
     fun markDelivered(id: String) {
         writableDatabase.update("notices", ContentValues().apply { putNull("encrypted_text") }, "id = ?", arrayOf(id))
-    }
-
-    fun clear() {
-        writableDatabase.delete("notices", null, null)
     }
 
     companion object {

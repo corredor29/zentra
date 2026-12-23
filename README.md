@@ -1,63 +1,38 @@
 # Zentra
 
-Finanzas personales y planificación semanal en una sola app: presupuesto base cero, tope de gasto diario, deudas, metas y captura de pagos bancarios, sincronizados en vivo entre dispositivos.
+Finanzas personales y planificación semanal en una app Android: presupuesto base cero, tope de gasto diario, deudas, metas y captura de pagos bancarios.
 
-- **Backend:** ASP.NET Core (.NET 10), EF Core, PostgreSQL y SignalR.
-- **Frontend:** React, TypeScript, Vite y Tailwind CSS.
+Todo funciona dentro del teléfono: sin servidor, sin cuenta y sin permiso de internet. Los datos se guardan en SQLite y se respaldan en un archivo que tú eliges.
 
-En desarrollo. Todavía no está listo para producción.
+En desarrollo. Todavía no está listo para uso diario.
 
-## Requisitos
+## La app (`ZentraFrontend`)
 
-- .NET SDK 10 y `dotnet-ef`
-- Node 24 o posterior
-- PostgreSQL 17
-- Docker, solo para las pruebas
-
-## Ejecutar en local
-
-Los secretos no están en el repositorio. Configúralos una vez, desde `ZentraBackend`:
-
-```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=zentra_db;Username=<usuario>;Password=<clave>" --project WebApi
-dotnet user-secrets set "JwtSettings:SecretKey" "<al menos 32 caracteres aleatorios>" --project WebApi
-```
-
-Crea el esquema e inicia la API en `http://localhost:5100`:
-
-```bash
-dotnet ef database update --project Infrastructure --startup-project WebApi
-dotnet run --project WebApi
-```
-
-Inicia el frontend, desde `ZentraFrontend`, tras copiar `.env.example` a `.env`:
+React, TypeScript y Tailwind CSS, empaquetados con Capacitor, y Kotlin para el almacenamiento y la lectura de avisos bancarios. Requiere Node 24 o posterior.
 
 ```bash
 npm install
-npm run dev
+npm run dev    # en el navegador, con datos de prueba en localStorage
+npm test
 ```
 
-## Configuración en un servidor
+Para el APK hace falta el SDK de Android:
 
-Además de los dos secretos, como variables de entorno:
+```bash
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
 
-| Variable | Uso |
-|---|---|
-| `Cors__AllowedOrigins__0`, `__1`… | Orígenes web autorizados. Al definir `__0` se reemplaza el del APK (`https://localhost`): inclúyelo también. |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` | Obligatoria tras un proxy. Sin ella, el límite de intentos trata a todos los usuarios como uno solo. |
-| `RateLimiting__CredentialsPerMinute` | Intentos de login y registro por dirección. Por defecto, 10. |
+La organización del código de datos está en [src/shared/api/README.md](ZentraFrontend/src/shared/api/README.md).
 
-`GET /health` responde 200 si la API alcanza la base de datos. Las migraciones no se aplican al arrancar: son un paso del despliegue.
+## El servidor (`ZentraBackend`)
 
-## Pruebas
-
-Con Docker en ejecución, desde `ZentraBackend`:
+API en ASP.NET Core y PostgreSQL de la primera versión. **La app ya no la usa**; se conserva por si más adelante se sincronizan varios dispositivos. Sus pruebas necesitan Docker:
 
 ```bash
 dotnet test
 ```
-
-Levantan un PostgreSQL temporal; no tocan tu base local.
 
 ## Licencia
 

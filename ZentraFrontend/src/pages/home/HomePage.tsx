@@ -1,6 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '@/app/providers/AuthProvider'
 import { useDashboard, type CategoryBudgetStatusResponse, type SemaphoreStatus } from '@/features/budgets'
 import { usePendingSummary } from '@/features/transactions'
 import { ErrorState, EmptyPoster, EmptyRail, EmptyCTA, HomeSkeleton, Sk, LuBell, LuSettings, LuChevronDown, LuLock, LuSmartphone, SkeletonBlock, cn, useSignalItems, useSignals, LuCheck, Sheet } from '@/shared/ui'
@@ -82,7 +81,6 @@ function CategoryRow({ c, idx, onPress }: { c: CategoryBudgetStatusResponse; idx
 /** v2.2 Home — mirrors mocks/home-dashboard.html */
 export default function HomePage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const { state, data, reload } = useDashboard()
   const pending = usePendingSummary()
   const signals = useSignalItems()
@@ -98,10 +96,9 @@ export default function HomePage() {
   const date = daily ? new Date(`${daily.date}T12:00:00`) : new Date()
   const monthTag = MONTHS[(data?.month ?? date.getMonth() + 1) - 1]
   const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
-  const initials = (user?.fullName ?? user?.email ?? '').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
   const clock = new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())
 
-  // Ticker: only real items — live SignalR banners + API daily facts. No invented events.
+  // Ticker: only real items — live banners + daily facts. No invented events.
   const tickerItems: { t?: string; text: string }[] = [
     ...signals.filter((s) => !s.inbox).map((s) => ({ text: [s.title, s.body].filter(Boolean).join(' · ') })),
     ...(pending.count ? [{ text: `${pending.count} pendiente${pending.count > 1 ? 's' : ''} ${money(pending.totalAmount)}` }] : []),
@@ -122,8 +119,8 @@ export default function HomePage() {
           <LuBell className="size-[18px]" />
           {inbox.length > 0 && <span className="badge2 num">{pad2(inbox.length)}</span>}
         </button>
-        <button type="button" onClick={goSettings} className="press tap grid size-11 place-items-center rounded-full border border-line bg-white/[.04] text-[13px] font-semibold tracking-[-.02em] text-text" aria-label="Perfil y ajustes">
-          {initials || <LuSettings className="size-[18px]" />}
+        <button type="button" onClick={goSettings} className="press tap grid size-11 place-items-center rounded-full border border-line bg-white/[.04] text-[13px] font-semibold tracking-[-.02em] text-text" aria-label="Ajustes">
+          <LuSettings className="size-[18px]" />
         </button>
       </div>
       <Sheet open={inboxOpen} onClose={() => setInboxOpen(false)} title="Notificaciones">

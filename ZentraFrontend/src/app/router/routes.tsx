@@ -1,10 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from '@/shared/ui'
-import { RedirectIfAuthenticated, RequireAuth } from './RequireAuth'
 import HomePage from '@/pages/home/HomePage'
-import LoginPage from '@/pages/auth/LoginPage'
-import RegisterPage from '@/pages/auth/RegisterPage'
-import DevicesPage from '@/pages/auth/DevicesPage'
 import BudgetPage from '@/pages/budget/BudgetPage'
 import BudgetSetupPage from '@/pages/budget/BudgetSetupPage'
 import TransactionsPage from '@/pages/transactions/TransactionsPage'
@@ -21,15 +17,14 @@ import DebtDetailPage from '@/pages/debts/DebtDetailPage'
 import GoalDetailPage from '@/pages/goals/GoalDetailPage'
 import PurchaseSimulatorPage from '@/pages/simulator/PurchaseSimulatorPage'
 import BacklogPage from '@/pages/week/BacklogPage'
+import BackupPage from '@/pages/settings/BackupPage'
 import CapturePage from '@/pages/settings/CapturePage'
 import SettingsPage from '@/pages/settings/SettingsPage'
 import { isNative } from '@/shared/lib/platform'
 
 export const router = createBrowserRouter([
-  { path: '/login', element: <RedirectIfAuthenticated><LoginPage /></RedirectIfAuthenticated> },
-  { path: '/register', element: <RedirectIfAuthenticated><RegisterPage /></RedirectIfAuthenticated> },
   {
-    element: <RequireAuth><AppShell /></RequireAuth>,
+    element: <AppShell />,
     children: [
       { index: true, element: <HomePage /> },
       { path: 'budget', element: <BudgetPage /> },
@@ -49,8 +44,7 @@ export const router = createBrowserRouter([
       { path: 'simulator/purchase', element: <PurchaseSimulatorPage /> },
       { path: 'catalogs', element: <CatalogsPage /> },
       { path: 'settings', element: <SettingsPage /> },
-      ...(isNative ? [{ path: 'settings/capture', element: <CapturePage /> }] : []),
-      { path: 'auth/devices', element: <DevicesPage /> },
+      ...(isNative ? [{ path: 'settings/capture', element: <CapturePage /> }, { path: 'settings/backup', element: <BackupPage /> }] : []),
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

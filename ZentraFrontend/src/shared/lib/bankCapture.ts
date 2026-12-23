@@ -1,34 +1,25 @@
-import { registerPlugin } from '@capacitor/core'
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 
 export interface BankCaptureStatus {
   hasPermission: boolean
   unrestrictedBattery: boolean
-  configured: boolean
-  /** The API rejected the device key: the payments wait on the phone until the user logs in again. */
-  needsLogin: boolean
-  /** Payments captured and not yet accepted by the API. */
-  pending: number
   /** Epoch ms, 0 = never. */
   lastCapturedAt: number
-  lastSentAt: number
 }
 
-export interface BankCaptureConfig {
-  userId: string
-  apiBaseUrl: string
-  deviceIdentifier: string
-  webhookSecretKey: string
-  /** Only notices from these Android packages are read; the rest never leave the phone. */
-  bankPackages: string[]
-}
+export interface CapturedNotice { id: string; bankPackage: string; text: string; occurredAt: number }
 
 interface BankCapturePlugin {
-  configure(config: BankCaptureConfig): Promise<void>
-  /** Stops reading and forgets the key. Queued payments wait for the same user; another user's login erases them. */
-  stop(): Promise<void>
+  /** Only notices from these Android packages are read; the rest are discarded on the spot. */
+  configure(config: { bankPackages: string[] }): Promise<void>
+  /** Notices read and not yet filed, oldest first. */
+  pending(): Promise<{ notices: CapturedNotice[] }>
+  markDelivered(options: { id: string }): Promise<void>
   getStatus(): Promise<BankCaptureStatus>
   openPermissionSettings(): Promise<void>
   openAppSettings(): Promise<void>
+  /** A notice arrived while the app is open. */
+  addListener(event: 'captured', listener: () => void): Promise<PluginListenerHandle>
 }
 
 /** Android only: check `isNative` first. Implemented in android/…/capture/BankCapturePlugin.kt. */

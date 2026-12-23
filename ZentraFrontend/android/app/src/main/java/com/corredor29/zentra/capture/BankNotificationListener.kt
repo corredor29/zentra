@@ -11,14 +11,13 @@ class BankNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         // Recupera lo que llegó mientras el servicio estuvo detenido y sigue visible
         runCatching { activeNotifications }.getOrNull()?.forEach(::capture)
-        CaptureWorker.enqueue(this)
     }
 
     override fun onNotificationPosted(notice: StatusBarNotification) = capture(notice)
 
     private fun capture(notice: StatusBarNotification) {
         val settings = CaptureSettings(this)
-        if (!settings.isConfigured || notice.packageName !in settings.bankPackages) return
+        if (notice.packageName !in settings.bankPackages) return
         if (notice.postTime < settings.activeSince) return
         if (notice.isOngoing || notice.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
@@ -32,7 +31,7 @@ class BankNotificationListener : NotificationListenerService() {
         if (!added) return
 
         settings.lastCapturedAt = System.currentTimeMillis()
-        CaptureWorker.enqueue(this)
+        BankCapturePlugin.onCaptured?.invoke()
     }
 
     private fun textOf(notification: Notification): String {
