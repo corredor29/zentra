@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useTheme, type Theme } from '@/app/providers/ThemeProvider'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { BudgetHeader } from '@/features/budgets'
-import { Button, LuArrowUpRight, LuWallet, LuCheck, LuDatabase, LuLogOut, LuMoon, LuShieldCheck, LuSun, LogoWordmark, Sheet } from '@/shared/ui'
+import { isNative } from '@/shared/lib/platform'
+import { Button, LuArrowUpRight, LuWallet, LuCheck, LuDatabase, LuLogOut, LuMoon, LuShieldCheck, LuSmartphone, LuSun, LogoWordmark, Sheet } from '@/shared/ui'
 import { SettingsRow, SettingsSection } from './components/SettingsSection'
 
 function initials(name?: string | null, email?: string | null): string {
@@ -44,6 +45,7 @@ export default function SettingsPage() {
       <SettingsSection index="02" label="Seguridad">
         <SettingsRow icon={<LuShieldCheck className="size-[18px]" />} title="Dispositivos y sesiones"
           hint="Revisa y cierra las sesiones activas en otros dispositivos" chevron onPress={() => navigate('/auth/devices')} />
+        {isNative && <SettingsRow icon={<LuSmartphone className="size-[18px]" />} title="Captura de pagos" hint="Registra solo los avisos de tus bancos" chevron onPress={() => navigate('/settings/capture')} />}
       </SettingsSection>
 
       <SettingsSection index="03" label="Apariencia" note="El tema claro es provisional; su paridad visual llegará más adelante.">

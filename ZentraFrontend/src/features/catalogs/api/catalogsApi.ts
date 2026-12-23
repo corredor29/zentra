@@ -21,7 +21,7 @@ const toAccount = (o: Loose): CatalogsAccount => {
     institutionId: s(o, 'institutionId'), institutionName: s(o, 'institutionName') }
 }
 const toType = (o: Loose): AccountType => { const code = s(o, 'code', 'accountTypeCode', 'id') ?? ''; return { id: s(o, 'id') ?? '', code, name: s(o, 'name', 'displayName') ?? code, kind: toKind(code) } }
-const toInstitution = (o: Loose): Institution => ({ id: s(o, 'id', 'institutionId') ?? '', name: s(o, 'name', 'institutionName') ?? '' })
+const toInstitution = (o: Loose): Institution => ({ id: s(o, 'id', 'institutionId') ?? '', name: s(o, 'name', 'institutionName') ?? '', androidPackageName: s(o, 'androidPackageName') })
 const toCategory = (o: Loose, groupId?: string): CatalogsCategory => ({ id: s(o, 'id', 'categoryId') ?? '', name: s(o, 'name', 'categoryName') ?? '',
   iconName: s(o, 'iconName', 'icon'), colorHex: s(o, 'colorHex', 'color'), groupId: s(o, 'groupId', 'categoryGroupId') ?? groupId })
 const toGroup = (o: Loose): CategoryGroup => { const id = s(o, 'id', 'categoryGroupId') ?? ''

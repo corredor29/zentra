@@ -4,4 +4,5 @@
     <string name="title_activity_main">Zentra</string>
     <string name="package_name">com.corredor29.zentra</string>
     <string name="custom_url_scheme">com.corredor29.zentra</string>
+    <string name="capture_service_label">Zentra · Captura de pagos</string>
 </resources>

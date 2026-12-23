@@ -21,7 +21,9 @@ import DebtDetailPage from '@/pages/debts/DebtDetailPage'
 import GoalDetailPage from '@/pages/goals/GoalDetailPage'
 import PurchaseSimulatorPage from '@/pages/simulator/PurchaseSimulatorPage'
 import BacklogPage from '@/pages/week/BacklogPage'
+import CapturePage from '@/pages/settings/CapturePage'
 import SettingsPage from '@/pages/settings/SettingsPage'
+import { isNative } from '@/shared/lib/platform'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <RedirectIfAuthenticated><LoginPage /></RedirectIfAuthenticated> },
@@ -47,6 +49,7 @@ export const router = createBrowserRouter([
       { path: 'simulator/purchase', element: <PurchaseSimulatorPage /> },
       { path: 'catalogs', element: <CatalogsPage /> },
       { path: 'settings', element: <SettingsPage /> },
+      ...(isNative ? [{ path: 'settings/capture', element: <CapturePage /> }] : []),
       { path: 'auth/devices', element: <DevicesPage /> },
     ],
   },

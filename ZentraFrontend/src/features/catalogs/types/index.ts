@@ -3,7 +3,7 @@ import type { CatalogAccount, CatalogCategory } from '@/features/transactions/ty
 export type AccountKind = CatalogAccount['kind']
 /** TODO(swagger): all shapes below are assumed. */
 export interface AccountType { id: string; code: string; name: string; kind: AccountKind }
-export interface Institution { id: string; name: string }
+export interface Institution { id: string; name: string; androidPackageName?: string }
 export interface CatalogsAccount extends CatalogAccount { accountTypeCode?: string; institutionId?: string; institutionName?: string }
 export interface CatalogsCategory extends CatalogCategory { colorHex?: string; groupId?: string }
 export interface CategoryGroup { id: string; name: string; sortOrder?: number; categories: CatalogsCategory[] }

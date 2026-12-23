@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { authApi, SessionExpiredDialog, type AuthTokensResponse } from '@/features/auth'
 import { ApiError } from '@/shared/api/http'
 import { detectDevicePlatform, getAccessToken, getDeviceIdentifier, readSession, sessionChanged, sessionExpired, writeSession } from '@/shared/api/tokenStore'
+import { bankCapture } from '@/shared/lib/bankCapture'
 import { useMocks } from '@/shared/lib/config'
+import { isNative } from '@/shared/lib/platform'
 
 const MOCK_AUTH_KEY = 'zentra-auth'
 
@@ -130,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.sessionStorage.removeItem(MOCK_AUTH_KEY)
     window.localStorage.removeItem(MOCK_AUTH_KEY)
     if (!useMocks) writeSession(null)
+    if (isNative) void bankCapture.stop().catch(() => undefined)
     setUser(null)
   }, [])
 
