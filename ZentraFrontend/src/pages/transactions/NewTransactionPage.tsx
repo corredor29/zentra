@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { invalidate } from '@/shared/api/invalidation'
 import { BudgetHeader, ReassignBudgetSheet, blockedCategoryIds, budgetsApi, toReassignSources, toReassignTarget, useDashboard, useOverdraft } from '@/features/budgets'
 import { QuickAddForm, transactionsApi, type QuickAddValues } from '@/features/transactions'
-import { SkeletonBlock, useSignals } from '@/shared/ui'
+import { EmptyEnvelope, SkeletonBlock, useSignals } from '@/shared/ui'
 
 
 export default function NewTransactionPage() {
@@ -14,7 +14,7 @@ export default function NewTransactionPage() {
   const [saving, setSaving] = useState(false)
 
   const items = useMemo(() => data?.categoryBudgets ?? [], [data])
-  const categories = items.map((c) => ({ id: c.categoryId, name: c.categoryName, icon: c.iconName }))
+  const categories = items.map((c) => ({ id: c.categoryId, name: c.categoryName, icon: c.iconName, colorHex: c.colorHex }))
   const blocked = blockedCategoryIds(items)
   const targetCategory = items.find((c) => c.categoryId === reassignCategoryId)
   const target = targetCategory ? toReassignTarget(targetCategory) : null
@@ -42,9 +42,14 @@ export default function NewTransactionPage() {
 
   return (
     <section>
-      <BudgetHeader kick="Nuevo movimiento" title="Registrar gasto" backTo="/transactions" />
+      <BudgetHeader title="Registrar gasto" backTo="/transactions" />
       {state === 'loading' ? (
         <SkeletonBlock h={56} lines={5} />
+      ) : categories.length === 0 ? (
+        <EmptyEnvelope
+          title="Primero crea un sobre" description="Cada gasto sale de un sobre. Crea el primero y vuelve a registrar tu gasto."
+          action={{ label: 'Crear presupuesto', onPress: () => navigate('/budget/setup') }}
+        />
       ) : (
         <QuickAddForm categories={categories} blockedCategoryIds={blocked} onSave={handleSave} onReassign={setReassignCategoryId} saving={saving} />
       )}

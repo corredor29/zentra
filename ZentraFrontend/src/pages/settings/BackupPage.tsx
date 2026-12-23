@@ -38,7 +38,7 @@ export default function BackupPage() {
   })
 
   return (
-    <section className="pb-40">
+    <section>
       <BudgetHeader kick="Datos" title="Copia de seguridad" backTo="/settings" />
       <p className="text-[14px] leading-[20px] text-muted">Tus datos están solo en este teléfono. Si lo pierdes o desinstalas Zentra, la única forma de recuperarlos es una copia guardada en otro lugar, como Google Drive.</p>
       <p className="mt-4 text-[14px] text-text">{last ? `Última copia: ${dateTime(last)}` : 'Todavía no has guardado ninguna copia.'}</p>

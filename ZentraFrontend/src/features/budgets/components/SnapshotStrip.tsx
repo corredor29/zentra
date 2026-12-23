@@ -14,8 +14,8 @@ export function SnapshotStrip({ snapshots, className }: SnapshotStripProps) {
         const pct = Math.round(ratio * 100)
         return (
           <li key={s.date} className="flex flex-1 flex-col items-center gap-1">
-            <span className={cn('num mono text-[10.5px]', ratio > 1 ? 'text-danger' : 'text-muted')}>{pct}%</span>
-            <div className="relative h-16 w-full overflow-hidden rounded-[6px] bg-[var(--s2)]">
+            <span className={cn('num text-[12px] font-semibold', ratio > 1 ? 'text-danger' : 'text-muted')}>{pct}%</span>
+            <div className="relative h-24 w-full overflow-hidden rounded-[8px] bg-s3">
               <div
                 className="absolute inset-0 origin-bottom transition-transform duration-300"
                 style={{ transform: `scaleY(${Math.min(ratio, 1)})`, background: ratio > 1 ? 'var(--danger)' : 'var(--accent)' }}

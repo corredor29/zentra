@@ -1,12 +1,10 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  AssignCategorySheet, BudgetHeader, CategoryBudgetRow, FreeCashflowMeter, ReassignBudgetSheet,
+  AssignCategorySheet, BudgetHeader, CategoryEnvelope, FreeCashflowMeter, ReassignBudgetSheet,
   toReassignSources, toReassignTarget, useBudgetPeriod,
 } from '@/features/budgets'
-import { EmptyCTA, EmptyPoster, EmptyRail, ErrorState, LuCalendar, LuPlus, SkeletonBlock } from '@/shared/ui'
-
-const i = (n: number) => ({ ['--i' as string]: n }) as CSSProperties
+import { EmptyEnvelope, ErrorState, LuPlus, SkeletonBlock, formatCop } from '@/shared/ui'
 
 export default function BudgetPage() {
   const navigate = useNavigate()
@@ -29,121 +27,52 @@ export default function BudgetPage() {
   const monthCap = monthName ? `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)}` : 'Este mes'
   const free = data?.unassignedFreeCashFlow
 
-  if (state === 'empty' || (state === 'ready' && categories.length === 0)) {
-    return (
-      <div className="relative -mx-4 -mt-4 flex min-h-[calc(100dvh-180px)] flex-col overflow-x-clip px-5">
-        <BudgetHeader
-          kick={kick}
-          title="Presupuesto"
-          action={
-            <button type="button" onClick={() => navigate('/budget/snapshots')} className="press tap grid size-11 place-items-center rounded-full s2" aria-label="Historial diario">
-              <LuCalendar className="size-5" />
-            </button>
-          }
-        />
-        <EmptyPoster
-          word="CERO"
-          outlineIndex={1}
-          ariaLabel="Cero"
-          rail={
-            <>
-              <EmptyRail label={`PRESUPUESTO${y && m ? ` · ${String(m).padStart(2, '0')}/${y}` : ''}`} />
-              <div className="mt-2 flex items-baseline justify-between in" style={i(1)}>
-                <span className="empty-stat">Periodo <em>{open ? 'abierto' : 'cerrado'}</em></span>
-                <span className="empty-stat">Categorías · 0</span>
-              </div>
-            </>
-          }
-          kicker="SIN SOBRES"
-        >
-          <div className="empty-hair mt-5 in" style={i(5)} />
-          <div className="empty-split mt-5 in" style={i(6)}>
-            <div>
-              <p className="empty-sub">{monthCap} no tiene categorías asignadas. Sin sobres no hay semáforo ni tope diario útil.</p>
-              <p className="empty-hint mt-3">
-                {free != null
-                  ? `Tienes $ ${free.toLocaleString('es-CO')} sin asignar. Abre el setup, confirma el periodo y reparte cada peso.`
-                  : 'Abre el setup: confirma el periodo, registra ingresos y asigna la primera categoría.'}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="d-40 num text-muted/40">0</p>
-              <p className="meta mt-1">Categorías</p>
-            </div>
-          </div>
-          <EmptyCTA
-            label="Crear presupuesto"
-            onPress={() => navigate('/budget/setup')}
-            icon="arrow"
-            secondary={{ label: 'Ir a ingresos', onPress: () => navigate('/budget/incomes') }}
-          />
-        </EmptyPoster>
-      </div>
-    )
-  }
+  const isEmpty = state === 'empty' || (state === 'ready' && categories.length === 0)
 
   return (
-    <section className="pb-40">
-      <BudgetHeader
-        kick={kick}
-        title="Presupuesto"
-        action={
-          <button type="button" onClick={() => navigate('/budget/snapshots')} className="press tap grid size-11 place-items-center rounded-full s2" aria-label="Historial diario">
-            <LuCalendar className="size-5" />
-          </button>
-        }
-      />
+    <section>
+      <BudgetHeader kick={kick} title="Presupuesto" />
 
-      {state === 'loading' && <SkeletonBlock h={200} rounded="lg" />}
-      {state !== 'loading' && data && (
-        <FreeCashflowMeter
-          unassignedFreeCashFlow={data.unassignedFreeCashFlow}
-          totalExpectedIncome={data.totalExpectedIncome}
-          totalAssigned={data.totalAssignedToBudgets}
-          totalDebtInstallments={data.totalDebtInstallmentsThisMonth}
-          totalSavingsGoals={data.totalSavingsGoalsThisMonth}
+      {isEmpty && (
+        <EmptyEnvelope
+          title={`${monthCap} aún no tiene sobres`}
+          description={free ? `Tienes ${formatCop(free)} sin repartir. Asígnalos a tus categorías para ver tu tope diario.` : 'Registra tus ingresos y repártelos entre tus categorías para ver tu tope diario.'}
+          action={{ label: 'Crear presupuesto', onPress: () => navigate('/budget/setup') }}
+          secondary={{ label: 'Ir a ingresos', onPress: () => navigate('/budget/incomes') }}
         />
       )}
 
-      <div className="mt-3 flex gap-2 scroll-x in" style={i(1)}>
-        <span className="pill p-mint">Categorías <span className="num">{categories.length}</span></span>
-        <Link to="/budget/incomes" className="pill p-mute press">Ingresos{incomes && <> <span className="num">{incomes.length}</span></>}</Link>
-        <Link to="/budget/snapshots" className="pill p-mute press">Historial diario</Link>
-        <Link to="/budget/setup" className="pill p-mute press">Configurar</Link>
-      </div>
+      {state === 'loading' && <><SkeletonBlock h={240} rounded="lg" /><div className="env-grid mt-6">{[0, 1, 2, 3].map((k) => <SkeletonBlock key={k} h={118} rounded="lg" />)}</div></>}
+      {state === 'error' && <ErrorState message="No pudimos cargar tus categorías." onRetry={reload} />}
 
-      <div className="mt-4">
-        {state === 'loading' && <SkeletonBlock h={96} lines={4} />}
-        {state === 'error' && <ErrorState message="No pudimos cargar tus categorías." onRetry={reload} />}
-        {state === 'ready' && (
-          <>
-            <ul className="s1 divide overflow-hidden in" style={i(2)}>
-              {ordered.map((c) => (
-                <CategoryBudgetRow
-                  key={c.categoryBudgetId}
-                  category={{ id: c.categoryId, name: c.categoryName, iconName: c.iconName, colorHex: c.colorHex }}
-                  assigned={c.effectiveLimit}
-                  spent={c.spentAmount + c.committedInPlannerAmount}
-                  health={c.semaphoreStatus}
-                  consumedPercentage={c.consumedPercentage}
-                  available={c.availableAmount}
-                  onSelect={() => navigate(`/budget/categories/${c.categoryId}`)}
-                  onReassign={c.semaphoreStatus === 'RED' ? () => setReassignId(c.categoryId) : undefined}
-                />
-              ))}
-            </ul>
-            <button
-              type="button"
-              onClick={() => setAssignOpen(true)}
-              className="press mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border border-[color:var(--accent)]/35 bg-transparent text-[15px] font-medium text-mint in"
-              style={i(3)}
-            >
-              <LuPlus className="size-4" />
-              Agregar categoría
-            </button>
-          </>
-        )}
-      </div>
+      {!isEmpty && state === 'ready' && data && (
+        <>
+          <FreeCashflowMeter
+            unassignedFreeCashFlow={data.unassignedFreeCashFlow}
+            totalExpectedIncome={data.totalExpectedIncome}
+            totalAssigned={data.totalAssignedToBudgets}
+            totalDebtInstallments={data.totalDebtInstallmentsThisMonth}
+            totalSavingsGoals={data.totalSavingsGoalsThisMonth}
+          />
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Link to="/budget/incomes" className="cta2 press flex min-h-12 items-center justify-center px-3 text-[14px]">Ingresos{incomes ? ` (${incomes.length})` : ''}</Link>
+            <Link to="/budget/snapshots" className="cta2 press flex min-h-12 items-center justify-center px-3 text-[14px]">Historial diario</Link>
+          </div>
+
+          <div className="mt-7 flex items-center justify-between">
+            <h2 className="h-sec">{categories.length === 1 ? '1 sobre' : `${categories.length} sobres`}</h2>
+            <button type="button" onClick={() => setAssignOpen(true)} className="press tap flex items-center gap-1 text-[14px] font-semibold text-mint"><LuPlus className="size-4" />Agregar sobre</button>
+          </div>
+          <ul className="env-grid mt-1">
+            {ordered.map((c) => (
+              <li key={c.categoryBudgetId}>
+                <CategoryEnvelope category={c} onPress={() => navigate(`/budget/categories/${c.categoryId}`)} />
+                {c.semaphoreStatus === 'RED' && <button type="button" onClick={() => setReassignId(c.categoryId)} className="cta2 press mt-2 min-h-11 w-full text-[14px]">Reasignar</button>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <ReassignBudgetSheet open={!!target} target={target} sources={sources} onConfirm={reassign} onClose={() => setReassignId(null)} />
       <AssignCategorySheet

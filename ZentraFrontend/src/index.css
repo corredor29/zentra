@@ -1,20 +1,9 @@
 @import "tailwindcss";
-@import "./styles/zentra-v2.css" layer(components);
+@import "./styles/sobres.css" layer(components);
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
-
-  --color-bg: #F4F6F8;        --color-card: #FFFFFF;     --color-raised: #FFFFFF;
-  --color-line: #E5E8EC;      --color-line-strong: #D1D6DC;
-  --color-ink: #0B0F14;       --color-ink-2: #374151;    --color-muted: #6B7280;
-  --color-accent: #0F766E;    --color-accent-hover: #115E59;
-  --color-accent-soft: #E6F4F2; --color-on-accent: #FFFFFF;
-  --color-ok: #15803D;    --color-ok-bar: #16A34A;    --color-ok-soft: #DCFCE7;
-  --color-warn: #A16207;  --color-warn-bar: #CA8A04;  --color-warn-soft: #FEF9C3;
-  --color-danger: #B91C1C; --color-danger-bar: #DC2626; --color-danger-soft: #FEE2E2;
-  --color-info: #1D4ED8;  --color-info-soft: #DBEAFE;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 
   --text-display: 2.5rem;  --text-display--line-height: 2.75rem;
   --text-h1: 1.75rem;      --text-h1--line-height: 2.125rem;
@@ -22,43 +11,28 @@
   --text-h3: 1.125rem;     --text-h3--line-height: 1.5rem;
   --text-micro: 0.6875rem; --text-micro--line-height: 0.875rem;
 
-  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 20px;
-  --shadow-1: 0 1px 2px rgb(11 15 20 / .06);
-  --shadow-2: 0 8px 24px rgb(11 15 20 / .12);
+  --radius-sm: 12px; --radius-md: 14px; --radius-lg: 20px; --radius-card: 16px;
+  --shadow-2: 0 8px 24px rgb(10 12 40 / .28);
   --ease-out: cubic-bezier(.2,.8,.2,1); --ease-in: cubic-bezier(.4,0,1,1);
   --duration-micro: 120ms; --duration-base: 160ms; --duration-sheet: 200ms;
   --breakpoint-lg: 64rem;
 }
 
-/* v2.2 token bleed: legacy --color-* in dark map onto zentra-v2.css vars (DESIGN v2.2). */
-[data-theme=dark] {
-  --color-bg: #0A0A0B; --color-card: #141416; --color-raised: #1C1C1F;
-  --color-line: rgba(255,255,255,.08); --color-line-strong: rgba(255,255,255,.14);
-  --color-ink: #EDEDED; --color-ink-2: #C9C9CF; --color-muted: #8A8A93;
-  --color-accent: #7CFFB2; --color-accent-hover: #A5FFCB;
-  --color-accent-soft: rgba(124,255,178,.10); --color-on-accent: #06281A;
-  --color-ok: #4ADE80; --color-ok-bar: #4ADE80; --color-ok-soft: rgba(74,222,128,.12);
-  --color-warn: #FBBF24; --color-warn-bar: #FBBF24; --color-warn-soft: rgba(251,191,36,.12);
-  --color-danger: #F87171; --color-danger-bar: #F87171; --color-danger-soft: rgba(248,113,113,.12);
-  --color-info: #60A5FA; --color-info-soft: rgb(96 165 250 / .12);
-  --shadow-1: 0 0 0 1px rgb(255 255 255 / .02);
-}
-/* Mock tailwind.config colors (zentra-v2.js) */
+/* Every colour utility resolves to the theme variables in styles/sobres.css. */
 @theme inline {
+  --color-bg: var(--bg); --color-card: var(--s1); --color-raised: var(--s1);
+  --color-line: var(--line); --color-line-strong: var(--line2);
+  --color-ink: var(--text); --color-ink-2: var(--text); --color-muted: var(--muted); --color-text: var(--text);
   --color-s1: var(--s1); --color-s2: var(--s2); --color-s3: var(--s3);
-  --color-text: var(--text); --color-mint: var(--accent); --color-mintink: var(--accent-ink);
-  --color-mintsoft: var(--accent-soft); --color-oksoft: var(--ok-soft); --color-warnsoft: var(--warn-soft); --color-dangersoft: var(--danger-soft);
-  --radius-card: 16px;
+  --color-accent: var(--accent); --color-accent-hover: var(--accent); --color-accent-soft: var(--accent-soft); --color-on-accent: var(--accent-ink);
+  --color-mint: var(--accent); --color-mintink: var(--accent-ink); --color-mintsoft: var(--accent-soft);
+  --color-ok: var(--ok); --color-ok-bar: var(--ok); --color-ok-soft: var(--ok-soft); --color-oksoft: var(--ok-soft);
+  --color-warn: var(--warn); --color-warn-bar: var(--warn); --color-warn-soft: var(--warn-soft); --color-warnsoft: var(--warn-soft);
+  --color-danger: var(--danger); --color-danger-bar: var(--danger); --color-danger-soft: var(--danger-soft); --color-dangersoft: var(--danger-soft);
+  --color-info: var(--accent); --color-info-soft: var(--accent-soft);
 }
-@utility num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum","cv11"; }
 
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; }
   html, body, #root { min-height: 100%; }
-  body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-  :root { color-scheme: light; }
-  [data-theme=dark] { color-scheme: dark; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 }

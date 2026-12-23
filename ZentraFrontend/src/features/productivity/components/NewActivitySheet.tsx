@@ -12,7 +12,7 @@ export interface NewActivitySheetProps {
 }
 
 const DURATIONS = [15, 30, 60, 90, 120, 180]
-const chip = (selected: boolean) => cn('press tap s2 min-h-11 px-3 text-[13px]', selected ? '!border-[var(--accent)] text-mint' : 'text-text')
+const chip = (selected: boolean) => cn('press tap min-h-11 rounded-[14px] px-3 text-[14px] font-semibold', selected ? 'bg-mint text-mintink' : 'bg-s2 text-text')
 
 export function NewActivitySheet({ open, onClose, ...form }: NewActivitySheetProps) {
   return (

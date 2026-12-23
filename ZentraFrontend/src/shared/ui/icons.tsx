@@ -11,7 +11,7 @@ export const PlusIcon = (p: SVGProps<SVGSVGElement>) => <svg {...base} strokeWid
 export const ChevronRightIcon = (p: SVGProps<SVGSVGElement>) => <svg {...base} width={20} height={20} {...p}><path d="m9 6 6 6-6 6" /></svg>
 export const CloseIcon = (p: SVGProps<SVGSVGElement>) => <svg {...base} width={20} height={20} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>
 
-/* v2.2 — lucide@0.460 equivalents used by the mocks (stroke 1.75 per zentra-v2.js). */
+/* v2.2 — lucide@0.460 equivalents used by the mocks. */
 const lu: SVGProps<SVGSVGElement> = { ...base, strokeWidth: 1.75 }
 type P = SVGProps<SVGSVGElement>
 export const LuHome = (p: P) => <svg {...lu} {...p}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></svg>

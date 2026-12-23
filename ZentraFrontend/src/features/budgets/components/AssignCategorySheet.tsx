@@ -109,7 +109,7 @@ export function AssignCategorySheet({ open, onClose, assignedIds, onAssigned, en
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Asignar categoría" snap="full" className="sheet bg-s2">
+    <Sheet open={open} onClose={onClose} title="Agregar sobre" snap="full" className="sheet bg-s2">
       <div className="space-y-3 px-2 pb-4">
         {mode === 'pick' && (
           <>
@@ -148,7 +148,7 @@ export function AssignCategorySheet({ open, onClose, assignedIds, onAssigned, en
 
         {mode === 'create' && (
           <>
-            <button type="button" onClick={() => setMode('pick')} className="empty-link px-2 text-[13px]">← Volver al catálogo</button>
+            <button type="button" onClick={() => setMode('pick')} className="tap px-2 text-[14px] font-semibold text-mint">← Volver al catálogo</button>
             <p className="kick px-2">Nueva categoría</p>
             <label className="field mx-2 block px-4 py-3">
               <span className="kick">Nombre</span>
@@ -188,7 +188,7 @@ export function AssignCategorySheet({ open, onClose, assignedIds, onAssigned, en
 
         {mode === 'amount' && picked && (
           <>
-            <button type="button" onClick={() => setMode('pick')} className="empty-link px-2 text-[13px]">← Cambiar categoría</button>
+            <button type="button" onClick={() => setMode('pick')} className="tap px-2 text-[14px] font-semibold text-mint">← Cambiar categoría</button>
             <div className="flex items-center gap-3 px-2">
               <CategoryIconTile iconName={picked.iconName} colorHex={picked.colorHex} size="lg" />
               <div>

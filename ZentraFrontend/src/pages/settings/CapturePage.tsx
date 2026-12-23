@@ -40,7 +40,7 @@ export default function CapturePage() {
   const open = (action: () => Promise<void>) => () => { setError(undefined); void action().catch((e: unknown) => setError(e instanceof Error ? e.message : 'No pudimos abrir los ajustes.')) }
 
   return (
-    <section className="pb-40">
+    <section>
       <BudgetHeader kick="Automatización" title="Captura de pagos" backTo="/settings" />
       <p className="text-[14px] leading-[20px] text-muted">Zentra lee los avisos de tus bancos también con la app cerrada, y registra los pagos al abrirla. Los avisos de otras apps se descartan en el teléfono.</p>
       {error && <p role="alert" className="mt-4 text-[13px] text-danger">{error}</p>}

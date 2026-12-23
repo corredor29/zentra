@@ -15,8 +15,8 @@ export function CreditCardPanel({ debt, profile, onClick, style }: CreditCardPan
   const ratio = limit ? Math.min(1, used / limit) : 0
   const Tag = onClick ? 'button' : 'section'
   return (
-    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className="press block w-full s2 edge overflow-hidden p-5 text-left in" style={style}>
-      <div className="flex items-center justify-between"><span className="mono text-[11px] text-muted">CREDIT_CARD</span><span className={`pill ${pill.cls}`}><i />{pill.label}</span></div>
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className="press block w-full s2  overflow-hidden p-5 text-left in" style={style}>
+      <div className="flex items-center justify-between"><span className="mono text-[11px] text-muted">CREDIT_CARD</span><span className={`pill ${pill.cls}`}>{pill.label}</span></div>
       <p className="mt-3 text-[17px] font-medium">{debt.creditorName}</p>
       <div className="mt-4 flex justify-between text-[12px] text-muted">
         <span>Usado <span className="num text-text">{formatCop(used)}</span></span><span>Cupo <span className="num text-text">{formatCop(limit)}</span></span>

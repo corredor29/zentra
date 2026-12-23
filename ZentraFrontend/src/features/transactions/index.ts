@@ -1,5 +1,4 @@
 export * from './types'
-export { PendingMobileBanner, type PendingMobileBannerProps } from './components/PendingMobileBanner'
 export { QuickAddForm, type QuickAddFormProps, type QuickAddCategory, type QuickAddValues } from './components/QuickAddSheet'
 export { TransactionRow, type TransactionRowProps } from './components/TransactionRow'
 export { TransactionList, type TransactionListProps } from './components/TransactionList'

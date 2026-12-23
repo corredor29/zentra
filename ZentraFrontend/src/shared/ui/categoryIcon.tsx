@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from 'react'
 import { cn } from './cn'
+import { categoryTone } from './tone'
 import {
   LuBookOpen, LuBus, LuDumbbell, LuGraduationCap, LuHeartPulse, LuHome,
   LuLightbulb, LuPartyPopper, LuPiggyBank, LuShirt, LuShoppingCart, LuTag, LuUtensils,
@@ -50,7 +51,6 @@ export const categoryIcon = (iconName?: string, className?: string) => (
 
 export interface CategoryIconTileProps {
   iconName?: string
-  /** Optional brand tint; stroke stays accent green for cohesion. */
   colorHex?: string
   className?: string
   iconClassName?: string
@@ -61,16 +61,16 @@ const sizeCls = { sm: 'size-9', md: 'size-10', lg: 'size-11' } as const
 const iconSizeCls = { sm: 'size-4', md: 'size-[18px]', lg: 'size-5' } as const
 
 /**
- * Subtle tinted rounded square with accent-green stroke icon — dark/mint editorial tile.
+ * Solid tile in the category's envelope colour.
  */
 export function CategoryIconTile({ iconName, colorHex, className, iconClassName, size = 'md' }: CategoryIconTileProps) {
   const Icon = resolveCategoryIcon(iconName)
-  const tint = colorHex ? `${colorHex}1f` : 'var(--accent-soft)'
+  const tone = categoryTone(colorHex)
   return (
     <span
       aria-hidden
-      className={cn('grid shrink-0 place-items-center rounded-[12px] text-[var(--accent)]', sizeCls[size], className)}
-      style={{ background: tint, color: 'var(--accent)' }}
+      className={cn('grid shrink-0 place-items-center rounded-[12px]', sizeCls[size], className)}
+      style={{ background: tone.bg, color: tone.ink }}
     >
       <Icon className={cn(iconSizeCls[size], iconClassName)} />
     </span>

@@ -4,7 +4,7 @@ import { BudgetHeader, budgetsApi, useOverdraft } from '@/features/budgets'
 import { BacklogList, CompleteActivityDialog, NewActivitySheet, WeekBoard, useWeekBoard, type ActivityItemResponse } from '@/features/productivity'
 import { useAccounts } from '@/features/transactions'
 import { ensureDefaultAccountId } from '@/shared/api/accounts'
-import { ErrorState, LuListTodo, LuPlus, Money, SkeletonBlock, useSignals } from '@/shared/ui'
+import { ErrorState, LuListTodo, LuPlus, SkeletonBlock, formatCop, useSignals } from '@/shared/ui'
 
 const range = (mondayIso: string) => {
   const start = new Date(`${mondayIso}T12:00:00`)
@@ -12,8 +12,6 @@ const range = (mondayIso: string) => {
   const m = new Intl.DateTimeFormat('es-CO', { month: 'short' }).format(end).replace('.', '')
   return `${start.getDate()} – ${end.getDate()} ${m}`
 }
-
-const headerButton = 'press tap grid size-11 shrink-0 place-items-center rounded-full s2 text-text'
 
 export default function WeekPage() {
   const navigate = useNavigate()
@@ -25,7 +23,6 @@ export default function WeekPage() {
   const accounts = useAccounts()
   const overdraft = useOverdraft()
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
-  const dailyMax = board?.days[0]?.maxAllowedMinutes
 
   useEffect(() => { void budgetsApi.listCategories().then(setCategories).catch(() => undefined) }, [])
 
@@ -39,11 +36,11 @@ export default function WeekPage() {
     <section className="flex flex-col">
       <BudgetHeader
         kick={board ? range(board.weekMondayDate) : undefined}
-        title="Mi semana"
+        title="Semana"
         action={
           <div className="flex gap-2">
-            <button type="button" aria-label="Pendientes" onClick={() => navigate('/week/backlog')} className={headerButton}><LuListTodo className="size-5" /></button>
-            <button type="button" aria-label="Nueva actividad" disabled={!board} onClick={() => setCreating(true)} className={headerButton}><LuPlus className="size-5 text-mint" /></button>
+            <button type="button" aria-label="Pendientes" onClick={() => navigate('/week/backlog')} className="iconbtn press"><LuListTodo className="size-5" /></button>
+            <button type="button" aria-label="Nueva actividad" disabled={!board} onClick={() => setCreating(true)} className="iconbtn press"><LuPlus className="size-5" /></button>
           </div>
         }
       />
@@ -53,22 +50,16 @@ export default function WeekPage() {
 
       {state === 'ready' && board && (
         <>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="s1 px-4 py-3">
-              <p className="kick">Comprometido</p>
-              <p className="num mt-1 text-[18px] font-medium text-text"><Money value={board.totalMoneyCommittedInWeek} /></p>
-            </div>
-            <div className="s1 px-4 py-3">
-              <p className="kick">Tope trabajo / día</p>
-              <p className="num mt-1 text-[18px] font-medium text-text">{dailyMax ?? '—'} min</p>
-            </div>
-          </div>
+          <WeekBoard days={board.days} today={today} onComplete={setSelected} onAdd={() => setCreating(true)} />
 
-          <WeekBoard className="mt-4" weekStart={board.weekMondayDate} days={board.days} dailyMaxWorkMinutes={dailyMax} today={today} onComplete={setSelected} />
+          <p className="mt-6 flex items-center justify-between gap-3 rounded-card bg-s1 px-4 py-4">
+            <span className="text-[15px] font-semibold">Dinero reservado esta semana</span>
+            <span className="num text-[17px] font-bold">{formatCop(board.totalMoneyCommittedInWeek)}</span>
+          </p>
 
           {board.backlogActivities.length > 0 && (
-            <div className="mt-4">
-              <p className="kick mb-2 px-1">Pendientes · <span className="num">{board.backlogActivities.length}</span></p>
+            <div className="mt-7">
+              <h2 className="h-sec mb-3">Sin día asignado</h2>
               <BacklogList items={board.backlogActivities} limit={3} />
             </div>
           )}

@@ -1,10 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AssignCategorySheet, BudgetHeader, budgetsApi, currentYearMonth, type MonthlyPeriodDashboardResponse } from '@/features/budgets'
 import { invalidate } from '@/shared/api/invalidation'
 import { SkeletonBlock } from '@/shared/ui'
 
-const i = (n: number) => ({ ['--i' as string]: n }) as CSSProperties
 const nf = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })
 
 function monthLabel(year: number, month: number) {
@@ -52,16 +51,14 @@ export default function BudgetSetupPage() {
   }
 
   return (
-    <section className="pb-40">
-      <BudgetHeader kick="Presupuesto · setup" title="Crear presupuesto" backTo="/budget" />
+    <section>
+      <BudgetHeader kick={label} title="Crear presupuesto" backTo="/budget" />
 
-      <p className="meta in" style={i(0)}>Prepara el sobre de {label}: periodo → ingresos → primera categoría.</p>
-
-      <ol className="mt-4 space-y-3">
-        <li className="s1 edge p-4 in" style={i(1)}>
+      <ol className="space-y-3">
+        <li className="s1 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="meta !text-mint">01 · Periodo</p>
+              <p className="kick">Paso 1</p>
               <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em]">{label}</p>
               <p className="meta mt-1">
                 {periodReady
@@ -79,14 +76,14 @@ export default function BudgetSetupPage() {
           {openError && <p className="mt-3 text-[13px] text-danger">{openError}</p>}
         </li>
 
-        <li className="s1 edge p-4 in" style={i(2)}>
+        <li className="s1 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="meta !text-mint">02 · Ingresos</p>
-              <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em]">Esperado del mes</p>
+              <p className="kick">Paso 2</p>
+              <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em]">Ingresos del mes</p>
               <p className="meta mt-1">
                 {hasIncomes
-                  ? `Total esperado $ ${nf.format(dash?.totalExpectedIncome ?? 0)}`
+                  ? `Esperas $ ${nf.format(dash?.totalExpectedIncome ?? 0)}`
                   : 'Registra salario u otras fuentes para saber cuánto repartir.'}
               </p>
             </div>
@@ -98,20 +95,20 @@ export default function BudgetSetupPage() {
               if (!periodReady) await openPeriod()
               navigate('/budget/incomes')
             }}
-            className="cta press mt-4 h-12 w-full text-[15px]"
+            className={`${hasIncomes ? 'cta2' : 'cta'} press mt-4 h-12 w-full text-[15px]`}
           >
             {hasIncomes ? 'Revisar ingresos' : 'Agregar ingresos'}
           </button>
         </li>
 
-        <li className="s1 edge p-4 in" style={i(3)}>
+        <li className="s1 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="meta !text-mint">03 · Categorías</p>
-              <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em]">Asigna el primer sobre</p>
+              <p className="kick">Paso 3</p>
+              <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em]">Llena tus sobres</p>
               <p className="meta mt-1">
                 {hasCategories
-                  ? `${dash?.categoryBudgets.length} categoría(s) · libre $ ${nf.format(dash?.unassignedFreeCashFlow ?? 0)}`
+                  ? `${dash?.categoryBudgets.length} ${dash?.categoryBudgets.length === 1 ? 'sobre' : 'sobres'}, te quedan $ ${nf.format(dash?.unassignedFreeCashFlow ?? 0)}`
                   : 'Elige una categoría y define un tope mensual para ese sobre.'}
               </p>
             </div>
@@ -125,16 +122,12 @@ export default function BudgetSetupPage() {
             </button>
           )}
           {hasCategories && (
-            <button type="button" onClick={() => navigate('/budget')} className="mt-3 w-full text-center text-[13px] font-medium text-mint">
+            <button type="button" onClick={() => navigate('/budget')} className="press mt-1 min-h-11 w-full text-center text-[14px] font-semibold text-mint">
               Ir al presupuesto
             </button>
           )}
         </li>
       </ol>
-
-      <p className="meta mt-6 in" style={i(4)}>
-        Completa periodo, ingresos y al menos una categoría para ver tu presupuesto del mes.
-      </p>
 
       <AssignCategorySheet
         open={sheetOpen}

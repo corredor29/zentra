@@ -31,7 +31,7 @@ export function createAccount(tx: Tx, body: Body) {
 export const transactionView = (tx: Tx, t: Transaction) => ({
   id: t.id, description: t.description, totalAmount: t.amount, isInflow: t.isInflow, financialAccountName: tx.get('accounts', t.accountId)?.name ?? '',
   merchantName: tx.get('merchants', t.merchantId)?.name ?? null, occurredAt: t.occurredAt,
-  categorySplits: t.splits.map((s) => { const c = tx.get('categories', s.categoryId); return { categoryId: s.categoryId, categoryName: c?.name ?? '', colorHex: c?.colorHex ?? '#3B82F6', allocatedAmount: s.amount } }),
+  categorySplits: t.splits.map((s) => { const c = tx.get('categories', s.categoryId); return { categoryId: s.categoryId, categoryName: c?.name ?? '', colorHex: c?.colorHex ?? '#3B82F6', iconName: c?.iconName ?? 'tag', allocatedAmount: s.amount } }),
 })
 
 export function register(tx: Tx, body: Body): Transaction {

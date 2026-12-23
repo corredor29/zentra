@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.corredor29.zentra',
   appName: 'Zentra',
   webDir: 'dist',
-  backgroundColor: '#0A0A0B',
+  backgroundColor: '#1B1F4B',
 }
 
 export default config

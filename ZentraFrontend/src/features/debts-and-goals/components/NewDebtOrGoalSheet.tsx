@@ -16,7 +16,7 @@ export function NewDebtOrGoalSheet({ open, onCreated, onClose }: NewDebtOrGoalSh
   const done = () => { onCreated(); onClose() }
   const tab = (k: Kind, label: string) => (
     <button type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
-      className={cn('press min-h-11 flex-1 rounded-full text-[14px] font-medium', kind === k ? 's2 text-text' : 'text-muted')}>{label}</button>
+      className={cn('press min-h-11 flex-1 rounded-full text-[14px] font-medium', kind === k ? 'bg-mint text-mintink' : 'text-muted')}>{label}</button>
   )
   return (
     <Sheet open={open} onClose={onClose} title={kind === 'debt' ? 'Nueva deuda' : 'Nueva meta'} snap="full">

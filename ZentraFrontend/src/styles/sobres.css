@@ -1,0 +1,87 @@
+/* Sobres: each category is a solid-colour envelope and the money left inside is the note sticking out of it. */
+:root,[data-theme=dark]{color-scheme:dark;
+--bg:#1B1F4B;--s1:#272C66;--s2:#333980;--s3:#414894;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.24);
+--text:#FFFFFF;--muted:#BCC1EC;--accent:#B9F27C;--accent-ink:#1D3A05;--accent-soft:rgba(185,242,124,.16);
+--ok:#9BE8A8;--ok-soft:rgba(155,232,168,.15);--warn:#FFD25E;--warn-soft:rgba(255,210,94,.16);--danger:#FFA6A0;--danger-soft:rgba(255,140,132,.18);
+--focus:#B9F27C;--nav:#12153A}
+[data-theme=light]{color-scheme:light;
+--bg:#E6E9FC;--s1:#FFFFFF;--s2:#EDEFFD;--s3:#D5DAF8;--line:rgba(27,31,75,.1);--line2:rgba(27,31,75,.26);
+--text:#171A42;--muted:#535988;--accent:#3A47D5;--accent-ink:#FFFFFF;--accent-soft:rgba(58,71,213,.11);
+--ok:#16693A;--ok-soft:#DDF5E4;--warn:#7A4E00;--warn-soft:#FFEFC4;--danger:#AE2119;--danger-soft:#FFE2DF;
+--focus:#3A47D5;--nav:#FFFFFF}
+:root{--hero:#4C5BFF;--hero-ink:#FFFFFF;--paper:#B9F27C;--paper-ink:#1D3A05;--ease:cubic-bezier(.2,.8,.2,1)}
+*{-webkit-tap-highlight-color:transparent}
+
+/* Type */
+.num{font-variant-numeric:tabular-nums}
+.display{font-weight:700;letter-spacing:-.035em;line-height:1.02;font-variant-numeric:tabular-nums}
+.kick{font-size:13px;line-height:18px;color:var(--muted);font-weight:500}
+.meta{font-size:12.5px;line-height:17px;color:var(--muted)}
+.h-sec{font-size:18px;line-height:24px;font-weight:700;letter-spacing:-.015em;color:var(--text)}
+
+/* Surfaces */
+.s1{background:var(--s1);border-radius:16px}
+.s2{background:var(--s2);border-radius:14px}
+.hair{border-color:var(--line)}
+.divide>*+*{border-top:1px solid var(--line)}
+.iconbtn{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:14px;background:var(--s1);color:var(--text)}
+
+/* Needs a decision: solid on both themes, so it never turns muddy. */
+.alert{background:#FFD25E;color:#3B2A00;border-radius:16px;--text:#3B2A00;--muted:#5C4500;--warn:#3B2A00;--line:rgba(59,42,0,.18)}
+.alert .cta{background:#3B2A00;color:#FFE7A6}
+
+/* Actions */
+.press{transition:transform 160ms var(--ease),opacity 160ms}.press:active{transform:scale(.97)}
+.tap{min-width:44px;min-height:44px}
+.cta{background:var(--accent);color:var(--accent-ink);border-radius:14px;font-weight:700}
+.cta2{background:var(--s2);color:var(--text);border-radius:14px;font-weight:600}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.pill{display:inline-flex;white-space:nowrap;flex-shrink:0;align-items:center;gap:6px;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600;line-height:18px}
+.p-ok{color:var(--ok);background:var(--ok-soft)}.p-warn{color:var(--warn);background:var(--warn-soft)}.p-danger{color:var(--danger);background:var(--danger-soft)}
+.p-mint{color:var(--accent);background:var(--accent-soft)}.p-mute{color:var(--muted);background:var(--s2)}
+.chip-filter{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:600;background:var(--s1);color:var(--muted);flex-shrink:0;white-space:nowrap}
+.chip-filter.is-on{background:var(--accent);color:var(--accent-ink)}
+.scroll-x{overflow-x:auto;scrollbar-width:none}.scroll-x::-webkit-scrollbar{display:none}
+
+/* Fields */
+.field{background:var(--s1);border:1.5px solid var(--line2);border-radius:14px;transition:border-color 160ms}
+.field:focus-within{border-color:var(--accent)}
+.field input{background:transparent;outline:none;width:100%;color:var(--text)}
+.field input::placeholder{color:var(--muted);opacity:1}
+
+/* Progress */
+.track{height:8px;border-radius:99px;background:var(--s3);overflow:hidden}
+.track>b{display:block;height:100%;border-radius:99px;transform-origin:left;transition:transform 240ms var(--ease)}
+
+/* Envelope. --c body, --ci ink, --left 0..1 how much note sticks out. */
+.env{position:relative;display:block;width:100%;text-align:left;color:var(--ci);padding-top:var(--rise)}
+.env-back{position:absolute;inset:calc(var(--rise) + 3px) 2px 0;border-radius:12px;background:var(--c);filter:brightness(.68)}
+.env-note{position:absolute;left:7%;right:7%;top:0;height:calc(var(--rise) + var(--flap) + 6px);border-radius:8px 8px 0 0;background:var(--paper);
+ transform:translateY(calc((1 - var(--left)) * (var(--rise) + var(--flap))));transition:transform 240ms var(--ease)}
+.env-front{position:relative;display:block}
+.env-front>svg{display:block;width:100%;height:var(--flap);color:var(--c);margin-bottom:-1px}
+.env-body{display:block;background:var(--c);border-radius:0 0 12px 12px}
+.env-tile{--rise:24px;--flap:22px}
+.env-hero{--rise:84px;--flap:44px}
+.env-hero .env-note{background:var(--paper);color:var(--paper-ink);border-radius:12px 12px 0 0;left:14px;right:14px;height:calc(var(--rise) + var(--flap));transform:none}
+.env-hero .env-back,.env-hero .env-body{border-radius:18px}.env-hero .env-body{border-radius:0 0 18px 18px}
+.env-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:12px}
+@media(min-width:640px){.env-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+
+/* Navigation */
+.nav{background:var(--nav)}
+.nav-tab{color:var(--muted);font-size:11px;font-weight:600}
+.nav-tab.is-on{color:var(--accent)}
+@media(max-width:339px){.nav-tab{font-size:10px}}
+
+/* Motion: a short fade that conveys arrival, never a sequence to wait for. */
+.in{animation:in 200ms var(--ease) backwards}
+@keyframes in{from{opacity:0}}
+.sheet{border-radius:20px 20px 0 0;animation:sheet 220ms var(--ease) backwards}
+@keyframes sheet{from{transform:translateY(100%)}}
+
+/* Skeleton */
+.sk{background:var(--s1);border-radius:12px;animation:sk 1.2s ease-in-out infinite alternate}
+@keyframes sk{to{opacity:.55}}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

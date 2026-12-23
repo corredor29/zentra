@@ -4,7 +4,7 @@ import { LuArrowLeft } from '@/shared/ui'
 
 export interface BudgetHeaderProps { kick?: string; title: string; action?: ReactNode; backTo?: string }
 
-/** v2.2 screen header (mock budget.html): kick + 28px title + round s2 action. */
+/** Screen header: optional back button, title, supporting line and one action. */
 export function BudgetHeader({ kick, title, action, backTo }: BudgetHeaderProps) {
   const navigate = useNavigate()
   const back = () => {
@@ -13,17 +13,13 @@ export function BudgetHeader({ kick, title, action, backTo }: BudgetHeaderProps)
     else if (backTo) navigate(backTo, { replace: true })
   }
   return (
-    <header className="relative z-10 flex items-end justify-between gap-3 pb-4 pt-3 in">
-      <div className="flex min-w-0 items-end gap-2">
-        {backTo && (
-          <button type="button" onClick={back} aria-label="Atrás" className="press tap -ml-2 grid size-11 place-items-center rounded-full text-text">
-            <LuArrowLeft className="size-5" />
-          </button>
-        )}
-        <div className="min-w-0">
-          {kick && <p className="kick">{kick}</p>}
-          <h1 className="mt-1 truncate text-[28px] font-semibold leading-[34px] tracking-[-0.03em] text-text">{title}</h1>
-        </div>
+    <header className="flex items-center gap-3 pb-4 pt-1">
+      {backTo && (
+        <button type="button" onClick={back} aria-label="Atrás" className="iconbtn press"><LuArrowLeft className="size-5" /></button>
+      )}
+      <div className="min-w-0 flex-1">
+        <h1 className="line-clamp-2 text-[26px] font-bold leading-[30px] tracking-[-.025em] text-text">{title}</h1>
+        {kick && <p className="kick">{kick}</p>}
       </div>
       {action}
     </header>

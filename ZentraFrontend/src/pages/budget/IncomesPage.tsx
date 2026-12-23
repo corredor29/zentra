@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BudgetHeader, IncomeList, budgetsApi, type IncomeItem } from '@/features/budgets'
 import { invalidate } from '@/shared/api/invalidation'
-import { Sheet, formatCop } from '@/shared/ui'
-
-const nf = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })
+import { HeroEnvelope, Sheet, formatCop } from '@/shared/ui'
 
 export default function IncomesPage() {
   const [incomes, setIncomes] = useState<IncomeItem[]>()
@@ -44,15 +42,14 @@ export default function IncomesPage() {
   }
 
   return (
-    <section className="pb-40">
+    <section>
       <BudgetHeader kick="Presupuesto" title="Ingresos" backTo="/budget" />
-      <section className="s1 edge p-5 in">
-        <p className="kick">Ingresos esperados</p>
-        <p className="display mt-2 text-[52px] text-text"><span className="text-[24px] text-muted">$ </span>{nf.format(total)}</p>
-      </section>
-      <IncomeList className="mt-4" incomes={incomes ?? []} loading={!incomes} onAdd={() => setOpen(true)} onConfirm={confirm} />
+      <HeroEnvelope label="Esperas recibir este mes" amount={total}>
+        <p className="text-[14px] font-medium">Ya recibiste <b className="num">{formatCop((incomes ?? []).reduce((sum, x) => sum + (x.received ? x.amount : 0), 0))}</b></p>
+      </HeroEnvelope>
+      <IncomeList className="mt-6" incomes={incomes ?? []} loading={!incomes} onAdd={() => setOpen(true)} onConfirm={confirm} />
       {error && !open && <p role="alert" className="mt-3 px-1 text-[13px] text-danger">{error}</p>}
-      <Sheet open={open} onClose={() => setOpen(false)} title="Agregar ingreso" className="sheet bg-s2">
+      <Sheet open={open} onClose={() => setOpen(false)} title="Agregar ingreso">
         <div className="space-y-2 px-3 pb-2">
           <label className="field block px-4 py-3"><span className="kick">Fuente</span>
             <input className="text-[15px]" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Salario, freelance…" />
@@ -62,7 +59,7 @@ export default function IncomesPage() {
               <input className="num text-[28px] font-semibold tracking-[-0.03em]" inputMode="numeric" value={amount ? formatCop(amount).replace(/^\$\s?/, '') : ''} onChange={(e) => setRaw(e.target.value)} placeholder="0" />
             </span>
           </label>
-          {error && <p role="alert" className="px-1 text-[13px] text-red-400">{error}</p>}
+          {error && <p role="alert" className="px-1 text-[13px] text-danger">{error}</p>}
           <button type="button" disabled={saving || !source.trim() || amount <= 0} onClick={save} className="cta press mt-3 h-14 w-full text-[16px] disabled:opacity-50">
             {saving ? 'Guardando…' : 'Guardar ingreso'}
           </button>

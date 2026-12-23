@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { LuCheck, LuChevronsUpDown, cn, formatCop } from '@/shared/ui'
@@ -87,6 +88,9 @@ export function AssignCategorySheet({ open, tx, categories, accounts, blockedCat
         </label>
 
         <p className="kick mt-5">Categoría</p>
+        {categories.length === 0 && (
+          <p className="mt-1 text-[14px]">Aún no tienes sobres. <Link to="/budget/setup" className="inline-flex min-h-11 items-center font-semibold text-mint">Crear el primero</Link></p>
+        )}
         <div className="mt-2 grid grid-cols-3 gap-2 text-[13px]" role="radiogroup" aria-label="Categoría">
           {categories.map((c) => blocked.has(c.id) ? (
             <button key={c.id} type="button" onClick={() => onReassign?.(c.id)} aria-label={`${c.name}: agotada, reasignar`} className="tap s1 px-1 py-2 text-muted opacity-60">
@@ -96,7 +100,7 @@ export function AssignCategorySheet({ open, tx, categories, accounts, blockedCat
           ) : (
             <button
               key={c.id} type="button" role="radio" aria-checked={categoryId === c.id} onClick={() => setCategoryId(c.id)}
-              className={cn('press tap truncate px-1 py-3', categoryId === c.id ? 'rounded-card border border-[color:var(--accent)] bg-mintsoft text-mint' : 's1 text-text')}
+              className={cn('press tap truncate px-1 py-3 text-[14px] font-semibold', categoryId === c.id ? 'rounded-card bg-mint text-mintink' : 's1 text-text')}
             >
               {c.name}
             </button>

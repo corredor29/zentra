@@ -4,7 +4,7 @@ export type TxStatus = 'PENDING' | 'POSTED'
 export interface Tx {
   id: string
   merchant?: string
-  category?: { id: string; name: string; iconName?: string }
+  category?: { id: string; name: string; iconName?: string; colorHex?: string }
   account?: { id: string; name: string }
   /** Positive = expense amount (rendered with "−"). */
   amount: number

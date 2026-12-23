@@ -1,4 +1,5 @@
-import { Money, cn } from '@/shared/ui'
+import { LuCheck, LuChevronRight, cn, formatCop } from '@/shared/ui'
+import { formatDuration } from '../lib/time'
 import type { ActivityItemResponse } from '../types'
 
 export interface ActivityCardProps {
@@ -7,28 +8,25 @@ export interface ActivityCardProps {
   className?: string
 }
 
-/** v2.2 s2 card; tap opens the activity actions. Completed = opacity-60 + line-through. */
+/** Tap opens the activity's actions. */
 export function ActivityCard({ activity, onComplete, className }: ActivityCardProps) {
   const done = activity.isCompleted
   const amount = activity.reservedAmount ?? 0
+  const meta = [formatDuration(activity.estimatedDurationMinutes), amount > 0 && `Reserva ${formatCop(amount)}`, activity.linkedInstallmentLabel, done && 'Completada'].filter(Boolean).join(' · ')
   return (
     <button
       type="button"
       aria-label={done ? `${activity.title} · completada` : `Abrir ${activity.title}`}
       disabled={done || !onComplete}
       onClick={() => onComplete?.(activity)}
-      className={cn('press s2 block w-full p-3 text-left', done && 'opacity-60', className)}
+      className={cn('press s1 flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left', className)}
     >
-      <p className={cn('truncate text-[14px] text-text', done ? 'line-through' : 'font-medium')}>{activity.title}</p>
-      <p className="mt-1 flex justify-between gap-2 text-[12px] text-muted">
-        <span className="num">{activity.estimatedDurationMinutes} min</span>
-        {(amount > 0 || activity.linkedInstallmentLabel) && (
-          <span className="num truncate text-text">
-            {amount > 0 && <Money value={amount} size="sm" />}
-            {activity.linkedInstallmentLabel ? `${amount > 0 ? ' · ' : ''}${activity.linkedInstallmentLabel}` : ''}
-          </span>
-        )}
-      </p>
+      <span aria-hidden className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2', done ? 'border-mint bg-mint text-mintink' : 'border-line-strong')}>{done && <LuCheck className="size-3.5" />}</span>
+      <span className="min-w-0 flex-1">
+        <span className={cn('line-clamp-2 text-[15px] font-semibold', done && 'text-muted line-through')}>{activity.title}</span>
+        <span className="num meta block">{meta}</span>
+      </span>
+      {!done && <LuChevronRight className="size-4 shrink-0 text-muted" />}
     </button>
   )
 }

@@ -33,7 +33,7 @@ export interface TransactionResponse {
   totalAmount: number
   isInflow: boolean
   occurredAt?: string
-  categorySplits?: { categoryId: string; categoryName?: string | null; iconName?: string | null; allocatedAmount: number }[]
+  categorySplits?: { categoryId: string; categoryName?: string | null; iconName?: string | null; colorHex?: string | null; allocatedAmount: number }[]
   debtInstallmentId?: string | null
   savingsGoalId?: string | null
   /** Inferred: origin of the tx (manual / mobile capture / completed activity). */
@@ -58,7 +58,7 @@ export function toTx(o: TransactionResponse & Loose): Tx {
   return {
     id: String(o.id ?? o.transactionId ?? crypto.randomUUID()),
     merchant: o.merchantName ?? o.description ?? undefined,
-    category: categoryId ? { id: categoryId, name: split?.categoryName ?? s(o, 'categoryName') ?? '', iconName: split?.iconName ?? undefined } : undefined,
+    category: categoryId ? { id: categoryId, name: split?.categoryName ?? s(o, 'categoryName') ?? '', iconName: split?.iconName ?? undefined, colorHex: split?.colorHex ?? undefined } : undefined,
     account: accountId ? { id: accountId, name: o.financialAccountName ?? s(o, 'accountName') ?? '' } : undefined,
     // Expenses render with "−"; inflows are negative here so <Money value={-amount}> shows them positive.
     amount: Math.abs(Number(o.totalAmount ?? n(o, 'amount'))) * (o.isInflow ? -1 : 1),

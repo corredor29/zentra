@@ -4,10 +4,10 @@ import {
   BudgetHeader, ReassignBudgetSheet, budgetsApi, toReassignSources, toReassignTarget,
   type CategoryBudgetStatusResponse,
 } from '@/features/budgets'
-import { CategoryIconTile, EmptyState, LuLock, SkeletonBlock } from '@/shared/ui'
+import { CategoryIconTile, EmptyState, HeroEnvelope, SkeletonBlock, categoryTone } from '@/shared/ui'
 
 const nf = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })
-const money = (v: number, always = false) => `${v < 0 ? '−' : always && v > 0 ? '+' : ''}$ ${nf.format(Math.abs(v))}`
+const money = (v: number, always = false) => `${v < 0 ? '−' : always && v > 0 ? '+' : ''}$ ${nf.format(Math.abs(v))}`
 
 export default function CategoryDetailPage() {
   const { id = '' } = useParams()
@@ -24,42 +24,32 @@ export default function CategoryDetailPage() {
   const status = cat.semaphoreStatus
   const red = status === 'RED'
   const target = toReassignTarget(cat)
-  const color = cat.colorHex || 'var(--accent)'
   const rows: [string, string][] = [
     ['Asignado inicial', money(cat.initialAssignedLimit)],
     ['Reasignado (neto)', money(cat.netReallocatedAmount, true)],
     ['Límite efectivo', money(cat.effectiveLimit)],
     ['Gastado', money(cat.spentAmount)],
-    ['Comprometido en Mi semana', money(cat.committedInPlannerAmount)],
+    ['Reservado en Semana', money(cat.committedInPlannerAmount)],
     ['Disponible', money(cat.availableAmount)],
   ]
 
   return (
-    <section className="pb-40">
+    <section>
       <BudgetHeader
-        kick="Presupuesto · categoría"
+        kick="Sobre del mes"
         title={cat.categoryName}
         backTo="/budget"
         action={<CategoryIconTile iconName={cat.iconName} colorHex={cat.colorHex} size="lg" />}
       />
-      <section className="s1 edge p-5 in">
-        <div className="flex items-center justify-between">
-          <p className="kick">Consumido</p>
-          {red && <LuLock className="size-4 text-danger" aria-label="Bloqueada" />}
-        </div>
-        <p className="display mt-2 text-[52px] text-text">{cat.consumedPercentage.toLocaleString('es-CO', { maximumFractionDigits: 1 })}<span className="text-[24px] text-muted">%</span></p>
-        <div className="track mt-4"><b style={{ transform: `scaleX(${Math.max(0, Math.min(cat.consumedPercentage / 100, 1))})`, background: color }} /></div>
-        <div className="mt-3">
-          {status === 'GREEN' && <span className="pill p-ok"><i />En control</span>}
-          {status === 'YELLOW' && <span className="pill p-warn"><i />Atento · Te quedan <span className="num">{money(cat.availableAmount)}</span></span>}
-          {red && <span className="pill p-danger"><i />Llegaste al 100%</span>}
-        </div>
-      </section>
+      <HeroEnvelope label={red ? 'Este sobre está vacío' : 'Te quedan'} amount={cat.availableAmount} tone={categoryTone(cat.colorHex)}>
+        <p className="num text-[14px] font-semibold">Usaste {cat.consumedPercentage.toLocaleString('es-CO', { maximumFractionDigits: 1 })}% de {money(cat.effectiveLimit)}</p>
+        <p className="mt-0.5 text-[14px] font-medium">{red ? 'Bloqueado hasta que reasignes saldo.' : status === 'YELLOW' ? 'Te queda poco: ve con cuidado.' : 'Vas en control.'}</p>
+      </HeroEnvelope>
       <dl className="mt-4 s1 divide overflow-hidden in" style={{ ['--i' as string]: 1 }}>
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-center justify-between gap-3 px-4 py-4">
-            <dt className="text-[13px] text-muted">{label}</dt>
-            <dd className="num text-[15px] font-medium text-text">{value}</dd>
+            <dt className="text-[14px] text-muted">{label}</dt>
+            <dd className="num text-[15px] font-bold text-text">{value}</dd>
           </div>
         ))}
       </dl>

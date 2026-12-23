@@ -21,8 +21,8 @@ export default function PurchaseSimulatorPage() {
   }
 
   return (
-    <section className="pb-40">
-      <BudgetHeader kick="Contado vs cuotas" title="Simulador" backTo="/simulator" />
+    <section>
+      <BudgetHeader kick="Compara contado y cuotas" title="Simulador" backTo="/settings" />
       <form onSubmit={submit} className="space-y-2">
         <Field label="¿Qué quieres comprar?" value={itemName} maxLength={120} onChange={(e) => setItemName(e.target.value)} placeholder="Portátil, nevera…" />
         <MoneyField label="Precio" value={price} onValue={setPrice} />

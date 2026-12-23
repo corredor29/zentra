@@ -4,7 +4,7 @@ import { BudgetHeader, budgetsApi } from '@/features/budgets'
 import { CreditCardPanel, DEBT_TYPE_LABEL, InstallmentRow, useDebtDetail } from '@/features/debts-and-goals'
 import { transactionsApi } from '@/features/transactions'
 import { invalidate } from '@/shared/api/invalidation'
-import { EmptyState, ErrorState, Sheet, SkeletonBlock, formatCop, useSignals, useSubmit } from '@/shared/ui'
+import { EmptyState, ErrorState, HeroEnvelope, Sheet, SkeletonBlock, formatCop, useSignals, useSubmit } from '@/shared/ui'
 
 export default function DebtDetailPage() {
   const { id } = useParams()
@@ -28,17 +28,18 @@ export default function DebtDetailPage() {
     await reload()
   }, 'No pudimos registrar el pago.')
   return (
-    <section className="pb-40">
+    <section>
       <BudgetHeader kick={debt ? DEBT_TYPE_LABEL[debt.debtTypeCode] : undefined} title={debt?.creditorName ?? 'Detalle de deuda'} backTo="/debts" />
       {state === 'loading' && <div className="space-y-3"><SkeletonBlock h={24 * 4} /><SkeletonBlock h={56 * 4} /></div>}
       {state === 'error' && <ErrorState message="No pudimos cargar esta información." onRetry={reload} />}
       {state === 'ready' && !debt && <EmptyState title="Deuda no encontrada" description="Puede que ya esté saldada o eliminada." />}
       {state === 'ready' && debt && (
         <>
-          <section className="in">
-            <p className="kick">Saldo pendiente</p>
-            <p className="display mt-2 text-[44px]">{formatCop(debt.remainingBalance)}</p>
-          </section>
+          <HeroEnvelope label="Te falta pagar" amount={debt.remainingBalance}>
+            {debt.totalInstallments > 0
+              ? <p className="num text-[14px] font-medium">{data.installments.filter((it) => it.isPaid).length} de {debt.totalInstallments} cuotas pagadas</p>
+              : <p className="text-[14px] font-medium">{DEBT_TYPE_LABEL[debt.debtTypeCode]}</p>}
+          </HeroEnvelope>
           {debt.debtTypeCode === 'CREDIT_CARD' ? (
             <>
               <div className="mt-6"><CreditCardPanel debt={debt} profile={data.card} /></div>
@@ -47,11 +48,11 @@ export default function DebtDetailPage() {
           ) : (
             <>
               {next && (
-                <button type="button" onClick={() => setPaying(true)} className="cta press mt-6 h-14 w-full text-[16px]">
+                <button type="button" onClick={() => setPaying(true)} className="cta press mt-4 h-14 w-full text-[16px]">
                   Pagar cuota {next.installmentNumber} · <span className="num">{formatCop(next.totalInstallmentAmount)}</span>
                 </button>
               )}
-              <p className="kick mt-8">Cuotas</p>
+              <h2 className="h-sec mt-8">Cuotas</h2>
               {data.installments.length
                 ? <ul className="mt-2 s1 divide overflow-hidden">{data.installments.map((it) => <InstallmentRow key={it.id} installment={it} total={debt.totalInstallments} />)}</ul>
                 : <p className="mt-2 text-[13px] text-muted">Sin plan de cuotas.</p>}

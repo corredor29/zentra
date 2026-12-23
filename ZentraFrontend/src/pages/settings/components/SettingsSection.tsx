@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { LuChevronRight, Pressable, cn } from '@/shared/ui'
 
-export function SettingsSection({ index, label, children, note }: { index: string; label: string; children: ReactNode; note?: ReactNode }) {
+export function SettingsSection({ label, children, note }: { label: string; children: ReactNode; note?: ReactNode }) {
   return (
-    <section className="mt-6">
-      <p className="kick mb-2">{index} · {label}</p>
+    <section className="mt-7">
+      <h2 className="h-sec mb-3">{label}</h2>
       <div className="s1 divide overflow-hidden">{children}</div>
       {note && <p className="mt-2 px-1 text-[12px] text-muted">{note}</p>}
     </section>
@@ -25,7 +25,7 @@ export interface SettingsRowProps {
 export function SettingsRow({ title, hint, icon, trailing, chevron, danger, onPress, ariaPressed }: SettingsRowProps) {
   const body = (
     <>
-      {icon && <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', danger ? 'bg-danger-soft text-danger' : 'bg-s2 text-text')}>{icon}</span>}
+      {icon && <span className={cn('grid size-9 shrink-0 place-items-center rounded-[12px]', danger ? 'bg-danger-soft text-danger' : 'bg-s2 text-text')}>{icon}</span>}
       <span className="min-w-0 flex-1 text-left">
         <span className={cn('block truncate text-[15px] font-semibold', danger ? 'text-danger' : 'text-ink')}>{title}</span>
         {hint && <span className="mt-0.5 block text-[13px] text-muted">{hint}</span>}

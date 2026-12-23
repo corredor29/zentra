@@ -97,7 +97,7 @@ export function ReassignBudgetSheet({ open, target, sources, onConfirm, onClose,
             <label className="field relative flex items-center justify-between px-4 py-3">
               <span>
                 <span className="kick">Desde</span>
-                <span className="block text-[15px] text-text">{source?.name} · disponible <span className="num">$ {nf.format(source?.available ?? 0)}</span></span>
+                <span className="block text-[15px] text-text">{source?.name} · disponible <span className="num">$ {nf.format(source?.available ?? 0)}</span></span>
               </span>
               <LuChevronsUpDown className="size-4 text-muted" />
               <select
@@ -106,7 +106,7 @@ export function ReassignBudgetSheet({ open, target, sources, onConfirm, onClose,
                 onChange={(e) => selectSource(e.target.value)}
                 className="absolute inset-0 cursor-pointer opacity-0"
               >
-                {sources.map((s) => <option key={s.id} value={s.id}>{s.name} · disponible $ {nf.format(s.available)}</option>)}
+                {sources.map((s) => <option key={s.id} value={s.id}>{s.name} · disponible $ {nf.format(s.available)}</option>)}
               </select>
             </label>
             <label className="field block px-4 py-3" style={error ? { borderColor: 'var(--danger)' } : undefined}>
@@ -127,11 +127,11 @@ export function ReassignBudgetSheet({ open, target, sources, onConfirm, onClose,
         )}
 
         <button type="button" disabled={!canSubmit} onClick={submit} className="cta press mt-5 h-14 w-full text-[16px] disabled:opacity-50">
-          {submitting ? 'Moviendo…' : `Mover $ ${nf.format(amount)} a ${target.name}`}
+          {submitting ? 'Moviendo…' : `Mover $ ${nf.format(amount)} a ${target.name}`}
         </button>
         {error
           ? <p id="reassign-error" role="alert" className="mt-2 text-center text-[12px] text-danger">{error}</p>
-          : <p className="mt-2 text-center text-[12px] text-muted">Monto ≤ disponible{source && <> · <span className="num">$ {nf.format(source.available)}</span></>}</p>}
+          : <p className="mt-2 text-center text-[12px] text-muted">Monto ≤ disponible{source && <> · <span className="num">$ {nf.format(source.available)}</span></>}</p>}
       </section>
     </div>,
     document.body,

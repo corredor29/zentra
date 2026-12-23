@@ -8,7 +8,6 @@ import PendingTransactionsPage from '@/pages/transactions/PendingTransactionsPag
 import NewTransactionPage from '@/pages/transactions/NewTransactionPage'
 import WeekPage from '@/pages/week/WeekPage'
 import DebtsPage from '@/pages/debts/DebtsPage'
-import SimulatorPage from '@/pages/simulator/SimulatorPage'
 import CatalogsPage from '@/pages/catalogs/CatalogsPage'
 import IncomesPage from '@/pages/budget/IncomesPage'
 import CategoryDetailPage from '@/pages/budget/CategoryDetailPage'
@@ -40,7 +39,7 @@ export const router = createBrowserRouter([
       { path: 'debts', element: <DebtsPage /> },
       { path: 'debts/:id', element: <DebtDetailPage /> },
       { path: 'goals/:id', element: <GoalDetailPage /> },
-      { path: 'simulator', element: <SimulatorPage /> },
+      { path: 'simulator', element: <Navigate to="/simulator/purchase" replace /> },
       { path: 'simulator/purchase', element: <PurchaseSimulatorPage /> },
       { path: 'catalogs', element: <CatalogsPage /> },
       { path: 'settings', element: <SettingsPage /> },

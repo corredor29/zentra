@@ -4,7 +4,7 @@ import { PayoffStrategyToggle, usePayoffSimulation } from '@/features/simulation
 export default function PayoffSimulatorPage() {
   const { strategy, setStrategy, data, loading, error } = usePayoffSimulation()
   return (
-    <section className="pb-40">
+    <section>
       <BudgetHeader kick="Bola de nieve / avalancha" title="Estrategia de pago" backTo="/simulator" />
       <p className="text-[13px] text-muted in">Bola de nieve paga primero la deuda más pequeña; avalancha, la de mayor interés.</p>
       <PayoffStrategyToggle value={strategy} onChange={setStrategy} result={data} loading={loading} />

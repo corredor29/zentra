@@ -29,15 +29,15 @@ export default function PendingTransactionsPage() {
   const target = targetCat ? toReassignTarget(targetCat) : null
 
   return (
-    <section className="pb-8">
-      <BudgetHeader kick={`Captura móvil · ${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`} title="Por clasificar" backTo="/transactions" />
+    <section>
+      <BudgetHeader kick={`${pending.length} ${pending.length === 1 ? 'pago capturado' : 'pagos capturados'}`} title="Por clasificar" backTo="/transactions" />
       <TransactionsTabs pendingCount={pending.length} />
       {state === 'loading' ? <SkeletonBlock h={96} lines={2} />
         : pending.length === 0 ? <div className="mt-6"><EmptyState title="Todo clasificado" description="No tienes capturas pendientes." /></div>
         : (
           <>
-            <p className="mt-4 px-1 text-[13px] text-muted">
-              <span className="num text-text">{formatCop(pending.reduce((a, p) => a + p.extractedAmount, 0))}</span> ya descontado de tu tope diario · descuento preventivo aplicado hasta asignar categoría y cuenta.
+            <p className="mt-4 px-1 text-[14px] text-muted">
+              <span className="num font-semibold text-text">{formatCop(pending.reduce((a, p) => a + p.extractedAmount, 0))}</span> ya se descontaron de lo que puedes gastar hoy. Dale a cada pago su sobre.
             </p>
             <PendingTray className="mt-3" items={pending} onAssign={setAssignId} />
           </>
