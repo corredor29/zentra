@@ -1,5 +1,6 @@
 using System.Net;
 using IntegrationTests.Support;
+using Microsoft.EntityFrameworkCore;
 
 namespace IntegrationTests;
 
@@ -34,7 +35,7 @@ public class AuthTests(ZentraApiFixture fixture)
     }
 
     [Fact]
-    public async Task Refresh_token_rota_y_no_se_puede_reutilizar()
+    public async Task Reusar_un_refresh_token_viejo_cierra_la_sesion_del_dispositivo()
     {
         var user = await TestUser.RegisterAsync(fixture);
         var login = await user.Login("pc");
@@ -43,7 +44,40 @@ public class AuthTests(ZentraApiFixture fixture)
         var rotated = await user.Anonymous("/api/auth/refresh-token", request);
 
         Assert.NotEqual(request.refreshToken, rotated.Text("refreshToken"));
+
+        await fixture.QueryAsync(db => db.UserRefreshTokens.Where(t => t.UserId == user.UserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-5))));
         await user.Anonymous("/api/auth/refresh-token", request, HttpStatusCode.Unauthorized);
+        await user.Anonymous("/api/auth/refresh-token",
+            new { accessToken = "x", refreshToken = rotated.Text("refreshToken"), deviceIdentifier = "pc" }, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Reintentar_enseguida_un_refresco_cuya_respuesta_se_perdio_conserva_la_sesion()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+        var login = await user.Login("pc");
+        var request = new { accessToken = login.Text("accessToken"), refreshToken = login.Text("refreshToken"), deviceIdentifier = "pc" };
+        await user.Anonymous("/api/auth/refresh-token", request);
+
+        var retried = await user.Anonymous("/api/auth/refresh-token", request);
+
+        await user.GetAs(retried.Text("accessToken"), "/api/auth/devices", HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Revocar_un_dispositivo_corta_su_acceso_de_inmediato()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+        var login = await user.Login("robado");
+        await user.GetAs(login.Text("accessToken"), "/api/auth/devices", HttpStatusCode.OK);
+
+        await user.Delete($"/api/auth/devices/{login.Id("userDeviceId")}");
+
+        await user.GetAs(login.Text("accessToken"), "/api/auth/devices", HttpStatusCode.Unauthorized);
+        await user.Anonymous("/api/auth/refresh-token",
+            new { accessToken = "x", refreshToken = login.Text("refreshToken"), deviceIdentifier = "robado" }, HttpStatusCode.Unauthorized);
+        await user.Get("/api/auth/devices");
     }
 
     [Fact]

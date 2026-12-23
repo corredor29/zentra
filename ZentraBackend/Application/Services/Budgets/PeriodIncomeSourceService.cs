@@ -33,6 +33,8 @@ namespace Application.Services.Budgets
             if (period is null || period.UserId != userId)
                 throw new InvalidOperationException("El periodo mensual no existe o no pertenece al usuario.");
 
+            period.EnsureOpen();
+
             var account = await _unitOfWork.FinancialAccounts.GetByIdAsync(request.TargetAccountId);
             if (account is null || account.UserId != userId)
                 throw new InvalidOperationException("La cuenta destino no existe o no pertenece al usuario.");
@@ -60,6 +62,7 @@ namespace Application.Services.Budgets
             if (period is null || period.UserId != userId)
                 return;
 
+            period.EnsureOpen();
             source.MarkAsConfirmed();
             _unitOfWork.PeriodIncomeSources.Update(source);
             await _unitOfWork.SaveChangesAsync();

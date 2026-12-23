@@ -103,6 +103,23 @@ public sealed class TestUser
             occurredAt
         }, expected);
 
+    // Para carreras: devuelve el estado sin exigir uno concreto.
+    public async Task<HttpStatusCode> TrySpend(Guid periodId, Guid accountId, decimal amount, Guid categoryId)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/transactions");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", AccessToken);
+        request.Content = JsonContent.Create(new
+        {
+            monthlyPeriodId = periodId, financialAccountId = accountId, description = "Gasto", totalAmount = amount, isInflow = false,
+            merchantId = (Guid?)null, categorySplits = new[] { new { categoryId, allocatedAmount = amount } }
+        });
+        using var response = await _http.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    public Task<JsonElement> GetAs(string accessToken, string url, HttpStatusCode expected)
+        => SendAsync(_http, HttpMethod.Get, url, null, expected, accessToken);
+
     public Task<JsonElement> DailyLimit(Guid periodId)
         => Post($"/api/budgets/periods/{periodId}/daily-snapshots/recalculate");
 

@@ -4,6 +4,8 @@ using Application.Contracts.Services.Transactions;
 using Application.DTOs.Transactions.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using WebApi.Middleware;
 
 namespace WebApi.Controllers.Transactions
 {
@@ -56,6 +58,7 @@ namespace WebApi.Controllers.Transactions
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Devices)]
         [HttpPost("webhook/mobile-notification")]
         public async Task<IActionResult> CaptureMobileNotification([FromBody] CaptureMobileNotificationRequest request)
             => Ok(await _notificationLogService.CaptureAsync(request));

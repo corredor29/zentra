@@ -9,5 +9,6 @@ namespace Application.Contracts.Repositories.Identity
     {
         Task<UserRefreshToken?> GetByTokenHashAsync(string tokenHash);
         Task RevokeAllUserTokensAsync(Guid userId);
+        Task RevokeDeviceTokensAsync(Guid userDeviceId);
     }
 }

@@ -9,7 +9,7 @@ namespace Application.Contracts.Repositories.Identity
     public interface IUserDeviceRepository : IRepository<UserDevice>
     {
         Task<UserDevice?> GetByIdentifierAsync(Guid userId, string deviceIdentifier);
-        Task<UserDevice?> GetAuthorizedByDeviceIdentifierAsync(string deviceIdentifier);
+        Task<IReadOnlyList<UserDevice>> GetAuthorizedByDeviceIdentifierAsync(string deviceIdentifier);
         Task<IReadOnlyList<UserDevice>> GetByUserIdAsync(Guid userId);
     }
 }

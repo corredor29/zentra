@@ -1,5 +1,5 @@
 import { apiBaseUrl } from '@/shared/lib/config'
-import { getDeviceIdentifier, readSession, sessionExpired, writeSession, type StoredSession } from './tokenStore'
+import { adoptNewerSession, getDeviceIdentifier, readSession, sessionExpired, writeSession, type StoredSession } from './tokenStore'
 import { AUTH_PATHS } from './paths'
 
 export class ApiError extends Error {
@@ -50,8 +50,10 @@ let refreshing: Promise<StoredSession | null> | null = null
 /** POST refresh-token once (deduped across concurrent 401s). */
 export function refreshSession(): Promise<StoredSession | null> {
   if (refreshing) return refreshing
-  const current = readSession()
+  const previousToken = readSession()?.accessToken
+  const current = adoptNewerSession()
   if (!current?.refreshToken) return Promise.resolve(null)
+  if (current.accessToken !== previousToken && Date.parse(current.expiresAt) > Date.now()) return Promise.resolve(current)
   refreshing = (async () => {
     try {
       const res = await fetch(buildUrl(AUTH_PATHS.refresh), {

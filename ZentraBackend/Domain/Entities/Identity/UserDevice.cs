@@ -45,5 +45,6 @@ namespace Domain.Entities.Identity
         }
 
         public void RevokeAuthorization() => IsAuthorized = false;
+        public void RestoreAuthorization() => IsAuthorized = true;
     }
 }

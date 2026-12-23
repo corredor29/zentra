@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
@@ -11,16 +13,20 @@ using Application.Contracts.Repositories.Productivity;
 using Application.Contracts.Repositories.Simulations;
 using Application.Contracts.Repositories.Transactions;
 using Domain.Common;
+using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Persistence.Repositories.Common
 {
     public class UnitOfWork : IUnitOfWork
     {
         private readonly ZentraDbContext _context;
+        private readonly ILogger<UnitOfWork> _logger;
+        private readonly List<Func<Task>> _afterCommit = new();
         private readonly ConcurrentDictionary<Type, object> _repositories = new();
 
         public UnitOfWork(
             ZentraDbContext context,
+            ILogger<UnitOfWork> logger,
             IUserRepository users,
             IUserDeviceRepository userDevices,
             IUserRefreshTokenRepository userRefreshTokens,
@@ -61,6 +67,7 @@ namespace Infrastructure.Persistence.Repositories.Common
             IActivityTagAssignmentRepository activityTagAssignments)
         {
             _context = context;
+            _logger = logger;
             Users = users;
             UserDevices = userDevices;
             UserRefreshTokens = userRefreshTokens;
@@ -151,6 +158,66 @@ namespace Infrastructure.Persistence.Repositories.Common
             return (IRepository<T>)_repositories.GetOrAdd(
                 typeof(T),
                 _ => new Repository<T>(_context));
+        }
+
+        public async Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation)
+        {
+            if (_context.Database.CurrentTransaction is not null)
+                return await operation();
+
+            T result;
+            await using (var transaction = await _context.Database.BeginTransactionAsync())
+            {
+                try
+                {
+                    result = await operation();
+                    await transaction.CommitAsync();
+                }
+                catch
+                {
+                    _afterCommit.Clear();
+                    _context.ChangeTracker.Clear();
+                    throw;
+                }
+            }
+
+            await RunPendingActionsAsync();
+            return result;
+        }
+
+        public Task ExecuteInTransactionAsync(Func<Task> operation)
+            => ExecuteInTransactionAsync(async () =>
+            {
+                await operation();
+                return true;
+            });
+
+        public Task RunAfterCommitAsync(Func<Task> action)
+        {
+            if (_context.Database.CurrentTransaction is null)
+                return action();
+
+            _afterCommit.Add(action);
+            return Task.CompletedTask;
+        }
+
+        private async Task RunPendingActionsAsync()
+        {
+            var actions = _afterCommit.ToList();
+            _afterCommit.Clear();
+
+            foreach (var action in actions)
+            {
+                try
+                {
+                    await action();
+                }
+                catch (Exception ex)
+                {
+                    // Los datos ya están confirmados: un aviso fallido no debe responder error y provocar un reintento.
+                    _logger.LogWarning(ex, "Falló una acción posterior a la confirmación");
+                }
+            }
         }
 
         public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

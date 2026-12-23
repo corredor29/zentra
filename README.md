@@ -37,6 +37,18 @@ npm install
 npm run dev
 ```
 
+## Configuración en un servidor
+
+Además de los dos secretos, como variables de entorno:
+
+| Variable | Uso |
+|---|---|
+| `Cors__AllowedOrigins__0`, `__1`… | Orígenes web autorizados. Al definir `__0` se reemplaza el del APK (`https://localhost`): inclúyelo también. |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` | Obligatoria tras un proxy. Sin ella, el límite de intentos trata a todos los usuarios como uno solo. |
+| `RateLimiting__CredentialsPerMinute` | Intentos de login y registro por dirección. Por defecto, 10. |
+
+`GET /health` responde 200 si la API alcanza la base de datos. Las migraciones no se aplican al arrancar: son un paso del despliegue.
+
 ## Pruebas
 
 Con Docker en ejecución, desde `ZentraBackend`:

@@ -35,7 +35,10 @@ namespace Application.Services.Budgets
             return await _unitOfWork.BudgetReallocations.GetByMonthlyPeriodIdAsync(monthlyPeriodId);
         }
 
-        public async Task<BudgetReallocation> ReallocateAsync(Guid userId, ReallocateBudgetRequest request)
+        public Task<BudgetReallocation> ReallocateAsync(Guid userId, ReallocateBudgetRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => ReallocateCoreAsync(userId, request));
+
+        private async Task<BudgetReallocation> ReallocateCoreAsync(Guid userId, ReallocateBudgetRequest request)
         {
             var fromStatus = await _categoryBudgetService.GetStatusByIdAsync(userId, request.FromCategoryBudgetId)
                 ?? throw new InvalidOperationException("El presupuesto de origen no existe o no pertenece al usuario.");
@@ -48,13 +51,16 @@ namespace Application.Services.Budgets
             if (fromBudget?.MonthlyPeriodId != toBudget?.MonthlyPeriodId)
                 throw new InvalidOperationException("Solo se puede reasignar entre presupuestos del mismo periodo mensual.");
 
+            var period = await _unitOfWork.MonthlyPeriods.GetByIdAsync(fromBudget!.MonthlyPeriodId);
+            period!.EnsureOpen();
+
             if (fromStatus.AvailableAmount < request.MovedAmount)
                 throw new InvalidOperationException(
                     $"Fondos insuficientes en '{fromStatus.CategoryName}'. Disponible: {fromStatus.AvailableAmount:C2}.");
 
             var budgetLevelsBefore = await _realtimePublisher.CaptureBudgetLevelsAsync(
                 userId,
-                fromBudget!.MonthlyPeriodId,
+                fromBudget.MonthlyPeriodId,
                 new[] { fromStatus.CategoryId, toStatus.CategoryId });
 
             var reallocation = new BudgetReallocation(

@@ -7,6 +7,7 @@ using Application.Contracts.Services.Identity;
 using Application.DTOs.Budgets.Requests;
 using Application.DTOs.Budgets.Responses;
 using Domain.Entities.Budgets;
+using Domain.Exceptions;
 using Domain.ValueObjects.Budgets.CategoryBudget;
 
 namespace Application.Services.Budgets
@@ -57,6 +58,8 @@ namespace Application.Services.Budgets
             if (period is null || period.UserId != userId)
                 throw new InvalidOperationException("El periodo mensual no existe o no pertenece al usuario.");
 
+            period.EnsureOpen();
+
             var category = await _unitOfWork.Categories.GetByIdAsync(request.CategoryId);
             if (category is null || category.UserId != userId)
                 throw new InvalidOperationException("La categoría no existe o no pertenece al usuario.");
@@ -86,6 +89,24 @@ namespace Application.Services.Budgets
 
             var created = await _unitOfWork.CategoryBudgets.GetByIdAsync(newBudget.Id);
             return await BuildStatusDtoAsync(userId, created ?? newBudget);
+        }
+
+        // Devuelve el sobregiro en vez de lanzarlo: la captura automática lo usa para dejar el pago pendiente.
+        // Las reservas del planificador no cuentan, porque al completar una actividad su propia reserva se volvería gasto.
+        public async Task<BudgetOverdraftException?> FindOverdraftAsync(Guid monthlyPeriodId, Guid categoryId, decimal amount)
+        {
+            var budget = await _unitOfWork.CategoryBudgets.GetByPeriodAndCategoryAsync(monthlyPeriodId, categoryId);
+            if (budget is null)
+                return null;
+
+            var netReallocated = await _unitOfWork.BudgetReallocations.GetNetReallocatedAmountForBudgetAsync(budget.Id);
+            var spent = await _unitOfWork.TransactionCategorySplits.GetTotalSpentByCategoryInPeriodAsync(monthlyPeriodId, categoryId);
+            var excess = spent + amount - Math.Max(0m, budget.InitialAssignedLimit.Value + netReallocated);
+            if (excess <= 0m)
+                return null;
+
+            var category = await _unitOfWork.Categories.GetByIdAsync(categoryId);
+            return new BudgetOverdraftException(budget.Id, category?.Name.Value ?? string.Empty, excess);
         }
 
         private async Task<CategoryBudgetStatusResponse> BuildStatusDtoAsync(Guid userId, CategoryBudget budget)

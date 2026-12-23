@@ -6,6 +6,7 @@ using Domain.Entities.Identity;
 using Domain.Entities.Productivity;
 using Domain.Entities.Simulations;
 using Domain.Entities.Transactions;
+using Infrastructure.Persistence.Configurations;
 using Infrastructure.Persistence.Converters;
 using Microsoft.EntityFrameworkCore;
 
@@ -77,6 +78,7 @@ namespace Infrastructure.Persistence
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ZentraDbContext).Assembly);
+            DatabaseConstraints.Apply(modelBuilder);
         }
     }
 }

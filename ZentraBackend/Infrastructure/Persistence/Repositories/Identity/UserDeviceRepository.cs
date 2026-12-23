@@ -23,11 +23,12 @@ namespace Infrastructure.Persistence.Repositories.Identity
                 d.UserId == userId && d.DeviceIdentifier == identifierVo);
         }
 
-        public async Task<UserDevice?> GetAuthorizedByDeviceIdentifierAsync(string deviceIdentifier)
+        public async Task<IReadOnlyList<UserDevice>> GetAuthorizedByDeviceIdentifierAsync(string deviceIdentifier)
         {
             var identifierVo = new DeviceIdentifier(deviceIdentifier);
-            return await _dbSet.FirstOrDefaultAsync(d =>
-                d.DeviceIdentifier == identifierVo && d.IsAuthorized);
+            return await _dbSet
+                .Where(d => d.DeviceIdentifier == identifierVo && d.IsAuthorized)
+                .ToListAsync();
         }
 
         public async Task<IReadOnlyList<UserDevice>> GetByUserIdAsync(Guid userId)

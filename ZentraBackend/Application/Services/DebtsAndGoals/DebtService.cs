@@ -47,7 +47,10 @@ namespace Application.Services.DebtsAndGoals
             return await BuildSummaryDtoAsync(debt);
         }
 
-        public async Task<DebtSummaryResponse> CreateWithScheduleAsync(Guid userId, CreateDebtRequest request)
+        public Task<DebtSummaryResponse> CreateWithScheduleAsync(Guid userId, CreateDebtRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => CreateWithScheduleCoreAsync(userId, request));
+
+        private async Task<DebtSummaryResponse> CreateWithScheduleCoreAsync(Guid userId, CreateDebtRequest request)
         {
             if (request.TotalInstallments < 1)
                 throw new ArgumentException("El número total de cuotas debe ser al menos 1.");

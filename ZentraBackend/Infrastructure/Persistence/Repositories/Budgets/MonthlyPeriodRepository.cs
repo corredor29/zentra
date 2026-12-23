@@ -16,6 +16,12 @@ namespace Infrastructure.Persistence.Repositories.Budgets
         {
         }
 
+        public async Task LockAsync(Guid monthlyPeriodId)
+        {
+            await _context.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM monthly_periods WHERE id = {monthlyPeriodId} FOR UPDATE");
+        }
+
         public async Task<MonthlyPeriod?> GetByYearAndMonthAsync(Guid userId, int year, int month)
         {
             var yearVo = new PeriodYear(year);

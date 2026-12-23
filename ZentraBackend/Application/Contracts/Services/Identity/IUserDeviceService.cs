@@ -13,7 +13,8 @@ namespace Application.Contracts.Services.Identity
             string deviceName,
             string devicePlatform,
             string deviceIdentifier);
-        Task<bool> ValidateWebhookSecretAsync(string deviceIdentifier, string rawSecretKey);
+        Task<UserDevice?> AuthenticateWebhookAsync(string deviceIdentifier, string rawSecretKey);
+        Task<bool> IsAuthorizedAsync(Guid userId, Guid userDeviceId);
         Task RevokeDeviceAsync(Guid userId, Guid userDeviceId);
     }
 }

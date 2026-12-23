@@ -28,6 +28,13 @@ namespace Infrastructure.Persistence.Repositories.Transactions
                 .ToListAsync();
         }
 
+        public async Task<MobileNotificationLog?> GetByClientEventIdAsync(Guid userDeviceId, string clientEventId)
+        {
+            return await _dbSet
+                .AsNoTracking()
+                .FirstOrDefaultAsync(l => l.UserDeviceId == userDeviceId && l.ClientEventId == clientEventId);
+        }
+
         public async Task<MobileNotificationLog?> FindRecentDuplicateAsync(Guid userDeviceId, string rawNotificationText, DateTimeOffset since)
         {
             var rawTextVo = new RawNotificationText(rawNotificationText);

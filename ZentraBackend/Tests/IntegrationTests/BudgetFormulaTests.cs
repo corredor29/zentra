@@ -17,7 +17,7 @@ public class BudgetFormulaTests(ZentraApiFixture fixture) : IDisposable
     [Fact]
     public async Task Tope_diario_se_adapta_al_ahorro_y_al_exceso()
     {
-        var (user, account, food, fun, period) = await ArrangeAsync();
+        var (user, account, food, _, period) = await ArrangeAsync();
         AssertLimit(await user.DailyLimit(period), limit: 100_000m, spent: 0m, days: 22);
 
         await user.Spend(period, account, 220_000m, food, Dec5);
@@ -31,7 +31,7 @@ public class BudgetFormulaTests(ZentraApiFixture fixture) : IDisposable
         fixture.Clock.Fixed = Dec10.AddDays(1);
         AssertLimit(await user.DailyLimit(period), limit: 91_904.76m, spent: 0m, days: 21);
 
-        await user.Spend(period, account, 300_000m, fun, Dec5);
+        await user.Spend(period, account, 300_000m, occurredAt: Dec5);
         AssertLimit(await user.DailyLimit(period), limit: 77_619.05m, spent: 0m, days: 21);
     }
 

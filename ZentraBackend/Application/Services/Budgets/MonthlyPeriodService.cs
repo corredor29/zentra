@@ -78,6 +78,17 @@ namespace Application.Services.Budgets
             await _unitOfWork.SaveChangesAsync();
         }
 
+        public async Task ReopenPeriodAsync(Guid userId, Guid monthlyPeriodId)
+        {
+            var period = await _unitOfWork.MonthlyPeriods.GetByIdAsync(monthlyPeriodId);
+            if (period is null || period.UserId != userId)
+                return;
+
+            period.ReopenPeriod();
+            _unitOfWork.MonthlyPeriods.Update(period);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
         private async Task<MonthlyPeriodDashboardResponse> BuildDashboardResponseAsync(Guid userId, MonthlyPeriod period)
         {
             var incomes = await _unitOfWork.PeriodIncomeSources.GetByMonthlyPeriodIdAsync(period.Id);

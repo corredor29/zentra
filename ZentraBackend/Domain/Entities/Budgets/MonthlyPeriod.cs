@@ -1,6 +1,7 @@
 using System;
 using Domain.Common;
 using Domain.Entities.Identity;
+using Domain.Exceptions;
 using Domain.ValueObjects.Budgets.MonthlyPeriod;
 
 namespace Domain.Entities.Budgets
@@ -38,6 +39,12 @@ namespace Domain.Entities.Budgets
         public void UpdateDailyWorkLimit(DailyMaxWorkMinutes newLimit)
         {
             DailyMaxWorkMinutes = newLimit ?? throw new ArgumentNullException(nameof(newLimit));
+        }
+
+        public void EnsureOpen()
+        {
+            if (IsClosed)
+                throw new DomainException($"El periodo {Month.Value:00}/{Year.Value} está cerrado y no admite cambios.");
         }
 
         public void ClosePeriod() => IsClosed = true;

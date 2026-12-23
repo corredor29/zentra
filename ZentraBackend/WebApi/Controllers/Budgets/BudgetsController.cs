@@ -88,6 +88,13 @@ namespace WebApi.Controllers.Budgets
             return NoContent();
         }
 
+        [HttpPatch("periods/{periodId:guid}/reopen")]
+        public async Task<IActionResult> ReopenPeriod(Guid periodId)
+        {
+            await _monthlyPeriodService.ReopenPeriodAsync(GetCurrentUserId(), periodId);
+            return NoContent();
+        }
+
         // Income Sources
         [HttpGet("periods/{periodId:guid}/incomes")]
         public async Task<IActionResult> GetIncomeSources(Guid periodId)

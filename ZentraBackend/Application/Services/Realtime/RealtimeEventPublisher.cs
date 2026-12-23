@@ -49,7 +49,7 @@ namespace Application.Services.Realtime
             // El contador en vivo es el "Tope Diario Hoy": un cambio en otro mes no debe sobrescribirlo.
             var period = await _unitOfWork.MonthlyPeriods.GetByIdAsync(monthlyPeriodId);
             if (period is not null && period.Year.Value == dailyStatus.Date.Year && period.Month.Value == dailyStatus.Date.Month)
-                await _notifier.NotifyDailyLimitUpdatedAsync(userId, dailyStatus);
+                await _unitOfWork.RunAfterCommitAsync(() => _notifier.NotifyDailyLimitUpdatedAsync(userId, dailyStatus));
         }
 
         public async Task PublishCurrentDailyLimitUpdatedAsync(Guid userId)
@@ -79,17 +79,20 @@ namespace Application.Services.Realtime
                 notification.LogId
             );
 
-            var sent = await _notifier.NotifyMobilePaymentCapturedAsync(userId, notification);
-            await MarkDeliveredIfReceivedAsync(userId, stored.Id, sent);
+            await _unitOfWork.RunAfterCommitAsync(async () =>
+            {
+                var sent = await _notifier.NotifyMobilePaymentCapturedAsync(userId, notification);
+                await MarkDeliveredIfReceivedAsync(userId, stored.Id, sent);
+            });
         }
 
         public async Task PublishWeeklyActivitySyncedAsync(Guid userId, Guid activityId, DateOnly? previousWeekMondayDate = null)
         {
             var schedule = await _unitOfWork.ActivitySchedules.GetByActivityIdAsync(activityId);
 
-            await _notifier.NotifyWeeklyActivitySyncedAsync(
+            await _unitOfWork.RunAfterCommitAsync(() => _notifier.NotifyWeeklyActivitySyncedAsync(
                 userId,
-                new WeeklyActivitySyncedEvent(activityId, schedule?.WeekMondayDate, previousWeekMondayDate));
+                new WeeklyActivitySyncedEvent(activityId, schedule?.WeekMondayDate, previousWeekMondayDate)));
         }
 
         public async Task<IReadOnlyDictionary<Guid, string>> CaptureBudgetLevelsAsync(
@@ -138,8 +141,11 @@ namespace Application.Services.Realtime
                     categoryBudgetId
                 );
 
-                var sent = await _notifier.NotifyBudgetThresholdAlertAsync(userId, status);
-                await MarkDeliveredIfReceivedAsync(userId, stored.Id, sent);
+                await _unitOfWork.RunAfterCommitAsync(async () =>
+                {
+                    var sent = await _notifier.NotifyBudgetThresholdAlertAsync(userId, status);
+                    await MarkDeliveredIfReceivedAsync(userId, stored.Id, sent);
+                });
             }
         }
 

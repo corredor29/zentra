@@ -29,8 +29,10 @@ namespace WebApi.Hubs
             if (Guid.TryParse(userIdClaim, out var userId))
             {
                 Guid? deviceId = Guid.TryParse(deviceIdClaim, out var parsedDevice) ? parsedDevice : null;
-                await _connectionService.RegisterConnectionAsync(Context.ConnectionId, userId, deviceId);
+
+                // Primero el grupo: el cliente ya se cree conectado y perdería los eventos emitidos durante la escritura en la base
                 await Groups.AddToGroupAsync(Context.ConnectionId, GroupForUser(userId));
+                await _connectionService.RegisterConnectionAsync(Context.ConnectionId, userId, deviceId);
             }
 
             await base.OnConnectedAsync();

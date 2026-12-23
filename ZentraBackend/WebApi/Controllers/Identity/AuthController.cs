@@ -5,7 +5,9 @@ using Application.Contracts.Services.Identity;
 using Application.DTOs.Auth.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WebApi.Mappings;
+using WebApi.Middleware;
 
 namespace WebApi.Controllers.Identity
 {
@@ -30,6 +32,7 @@ namespace WebApi.Controllers.Identity
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Credentials)]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterUserRequest request)
         {
@@ -38,6 +41,7 @@ namespace WebApi.Controllers.Identity
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Credentials)]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
@@ -46,6 +50,7 @@ namespace WebApi.Controllers.Identity
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.Devices)]
         [HttpPost("refresh-token")]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request)
         {

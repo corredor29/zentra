@@ -40,6 +40,20 @@ export function writeSession(session: StoredSession | null) {
   sessionChanged.emit(session)
 }
 
+/**
+ * Another tab may have rotated the tokens already. Sending the stale refresh token would look like theft
+ * to the API and close the session on this device, so pick up the newer one first.
+ */
+export function adoptNewerSession(): StoredSession | null {
+  const current = readSession()
+  if (!current?.remember) return current
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as StoredSession | null
+    if (stored && stored.userId === current.userId && Date.parse(stored.expiresAt) > Date.parse(current.expiresAt)) writeSession(stored)
+  } catch { /* unreadable storage: keep the current session */ }
+  return readSession()
+}
+
 export const getAccessToken = () => readSession()?.accessToken ?? null
 
 const DEVICE_KEY = 'zentra-device-id'

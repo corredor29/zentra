@@ -64,7 +64,10 @@ namespace Application.Services.Productivity
             return results;
         }
 
-        public async Task<ActivityItemResponse> CreateAsync(Guid userId, CreateActivityRequest request)
+        public Task<ActivityItemResponse> CreateAsync(Guid userId, CreateActivityRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => CreateCoreAsync(userId, request));
+
+        private async Task<ActivityItemResponse> CreateCoreAsync(Guid userId, CreateActivityRequest request)
         {
             var activity = new Activity(
                 userId,
@@ -125,7 +128,10 @@ namespace Application.Services.Productivity
             return await BuildActivityDtoAsync(userId, activity);
         }
 
-        public async Task<ActivityItemResponse> CompleteAsync(Guid userId, CompleteActivityRequest request)
+        public Task<ActivityItemResponse> CompleteAsync(Guid userId, CompleteActivityRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => CompleteCoreAsync(userId, request));
+
+        private async Task<ActivityItemResponse> CompleteCoreAsync(Guid userId, CompleteActivityRequest request)
         {
             var activity = await _unitOfWork.Activities.GetByIdAsync(request.ActivityId)
                 ?? throw new InvalidOperationException("La actividad no existe.");

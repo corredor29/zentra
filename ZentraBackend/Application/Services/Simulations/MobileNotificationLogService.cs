@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Application.Contracts.Repositories.Common;
+using Application.Contracts.Services.Budgets;
 using Application.Contracts.Services.Catalogs;
 using Application.Contracts.Services.Identity;
 using Application.Contracts.Services.Realtime;
@@ -30,6 +31,8 @@ namespace Application.Services.Transactions
         private readonly ITransactionService _transactionService;
         private readonly IRealtimeEventPublisher _realtimePublisher;
         private readonly IUserClock _userClock;
+        private readonly ICategoryBudgetService _categoryBudgetService;
+        private readonly TimeProvider _timeProvider;
 
         public MobileNotificationLogService(
             IUnitOfWork unitOfWork,
@@ -38,7 +41,9 @@ namespace Application.Services.Transactions
             IMerchantService merchantService,
             ITransactionService transactionService,
             IRealtimeEventPublisher realtimePublisher,
-            IUserClock userClock)
+            IUserClock userClock,
+            ICategoryBudgetService categoryBudgetService,
+            TimeProvider timeProvider)
         {
             _unitOfWork = unitOfWork;
             _userDeviceService = userDeviceService;
@@ -47,6 +52,8 @@ namespace Application.Services.Transactions
             _transactionService = transactionService;
             _realtimePublisher = realtimePublisher;
             _userClock = userClock;
+            _categoryBudgetService = categoryBudgetService;
+            _timeProvider = timeProvider;
         }
 
         public async Task<IReadOnlyList<PendingMobileNotificationResponse>> GetUnreconciledByUserIdAsync(Guid userId)
@@ -62,20 +69,19 @@ namespace Application.Services.Transactions
                 .ToList();
         }
 
-        public async Task<CaptureMobileNotificationResponse> CaptureAsync(CaptureMobileNotificationRequest request)
+        public Task<CaptureMobileNotificationResponse> CaptureAsync(CaptureMobileNotificationRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => CaptureCoreAsync(request));
+
+        private async Task<CaptureMobileNotificationResponse> CaptureCoreAsync(CaptureMobileNotificationRequest request)
         {
-            var isValidSecret = await _userDeviceService.ValidateWebhookSecretAsync(
-                request.DeviceIdentifier,
-                request.WebhookSecretKey);
-
-            if (!isValidSecret)
-                throw new UnauthorizedAccessException("Dispositivo no autorizado o WebhookSecretKey inválida.");
-
-            var device = await _unitOfWork.UserDevices.GetAuthorizedByDeviceIdentifierAsync(request.DeviceIdentifier)
-                ?? throw new InvalidOperationException("Dispositivo no encontrado.");
+            var device = await _userDeviceService.AuthenticateWebhookAsync(request.DeviceIdentifier, request.WebhookSecretKey)
+                ?? throw new UnauthorizedAccessException("Dispositivo no autorizado o WebhookSecretKey inválida.");
 
             var institution = await _unitOfWork.FinancialInstitutions.GetByAndroidPackageNameAsync(request.AndroidPackageName)
                 ?? throw new InvalidOperationException($"El paquete Android '{request.AndroidPackageName}' no corresponde a una entidad configurada.");
+
+            if (_parserRuleService.IsInflow(request.RawNotificationText))
+                return new CaptureMobileNotificationResponse(CaptureOutcomes.InflowIgnored, null);
 
             var parsed = await _parserRuleService.TryParseNotificationAsync(institution.Id, request.RawNotificationText);
 
@@ -90,10 +96,11 @@ namespace Application.Services.Transactions
             var merchants = await _unitOfWork.Merchants.GetByUserIdAsync(device.UserId);
             var merchant = FindMerchant(merchants, parsed.Value.MerchantName);
 
-            var duplicate = await _unitOfWork.MobileNotificationLogs.FindRecentDuplicateAsync(
-                device.Id,
-                rawText,
-                DateTimeOffset.UtcNow - DuplicateWindow);
+            // Con identificador, dos compras iguales seguidas son dos pagos y un reintento tardío sigue siendo el mismo
+            var now = _timeProvider.GetUtcNow();
+            var duplicate = request.ClientEventId is not null
+                ? await _unitOfWork.MobileNotificationLogs.GetByClientEventIdAsync(device.Id, request.ClientEventId)
+                : await _unitOfWork.MobileNotificationLogs.FindRecentDuplicateAsync(device.Id, rawText, now - DuplicateWindow);
 
             if (duplicate is not null)
                 return new CaptureMobileNotificationResponse(
@@ -105,7 +112,10 @@ namespace Application.Services.Transactions
                 new RawNotificationText(rawText),
                 new ExtractedAmount(parsed.Value.Amount),
                 new ExtractedMerchantName(parsed.Value.MerchantName),
-                parsed.Value.MatchedRuleId
+                parsed.Value.MatchedRuleId,
+                request.ClientEventId,
+                // Un celular con el reloj adelantado no debe perder el pago ni dejarlo en el futuro
+                request.OccurredAt < now ? request.OccurredAt : now
             );
 
             var autoRegistration = await TryBuildAutomaticRegistrationAsync(device.UserId, institution.Id, merchant, log);
@@ -130,7 +140,10 @@ namespace Application.Services.Transactions
             return new CaptureMobileNotificationResponse(CaptureOutcomes.PendingReconciliation, dto);
         }
 
-        public async Task<TransactionResponse> ReconcileAsync(Guid userId, ReconcileMobileNotificationRequest request)
+        public Task<TransactionResponse> ReconcileAsync(Guid userId, ReconcileMobileNotificationRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => ReconcileCoreAsync(userId, request));
+
+        private async Task<TransactionResponse> ReconcileCoreAsync(Guid userId, ReconcileMobileNotificationRequest request)
         {
             var log = await GetOwnedLogAsync(userId, request.NotificationLogId);
 
@@ -191,9 +204,13 @@ namespace Application.Services.Transactions
             if (category is null || !category.IsActive)
                 return null;
 
-            var today = (await _userClock.GetCalendarAsync(userId)).Today;
-            var period = await _unitOfWork.MonthlyPeriods.GetByYearAndMonthAsync(userId, today.Year, today.Month);
+            // El pago pertenece al mes en que ocurrió, aunque la cola del celular lo entregue después
+            var paymentDate = (await _userClock.GetCalendarAsync(userId)).DateOf(log.CapturedAt);
+            var period = await _unitOfWork.MonthlyPeriods.GetByYearAndMonthAsync(userId, paymentDate.Year, paymentDate.Month);
             if (period is null || period.IsClosed)
+                return null;
+
+            if (await _categoryBudgetService.FindOverdraftAsync(period.Id, categoryId, log.ExtractedAmount.Value) is not null)
                 return null;
 
             // Con varias cuentas en el mismo banco no se puede saber de cuál salió el dinero: decide el usuario.

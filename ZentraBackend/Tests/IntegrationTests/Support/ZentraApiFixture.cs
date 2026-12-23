@@ -12,9 +12,9 @@ namespace IntegrationTests.Support;
 // Una sola API y un solo Postgres para toda la suite: cada prueba se aísla creando su propio usuario.
 public sealed class ZentraApiFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:17-alpine")
-        .Build();
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    public const string AllowedOrigin = "https://zentra.test";
 
     public TestClock Clock { get; } = new();
 
@@ -31,14 +31,21 @@ public sealed class ZentraApiFixture : IAsyncLifetime
         await using (var context = new ZentraDbContext(options))
             await context.Database.MigrateAsync();
 
-        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        Factory = CreateFactory();
+    }
+
+    // El límite por defecto es tan alto que no interfiere: todas las pruebas comparten la misma dirección.
+    public WebApplicationFactory<Program> CreateFactory(int credentialsPerMinute = 100_000)
+        => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
             builder.UseSetting("JwtSettings:SecretKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)));
+            builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
+            builder.UseSetting("RateLimiting:CredentialsPerMinute", credentialsPerMinute.ToString());
+            builder.UseSetting("RateLimiting:DevicesPerMinute", "100000");
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
         });
-    }
 
     public async Task DisposeAsync()
     {

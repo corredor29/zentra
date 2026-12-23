@@ -132,29 +132,13 @@ namespace Application.Services.Budgets
             decimal spentToday,
             decimal reservedThisWeek)
         {
-            var existingSnapshot = await _unitOfWork.DailySpendingSnapshots.GetByDateAsync(monthlyPeriodId, today);
-            if (existingSnapshot is not null)
-            {
-                existingSnapshot.RecalculateSnapshot(
-                    new CalculatedDailyLimit(safeToSpendToday),
-                    new ActualSpentAmount(spentToday),
-                    new CommittedPlannerAmount(reservedThisWeek)
-                );
-                _unitOfWork.DailySpendingSnapshots.Update(existingSnapshot);
-            }
-            else
-            {
-                var snapshot = new DailySpendingSnapshot(
-                    monthlyPeriodId,
-                    today,
-                    new CalculatedDailyLimit(safeToSpendToday),
-                    new ActualSpentAmount(spentToday),
-                    new CommittedPlannerAmount(reservedThisWeek)
-                );
-                await _unitOfWork.DailySpendingSnapshots.AddAsync(snapshot);
-            }
-
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.DailySpendingSnapshots.UpsertAsync(new DailySpendingSnapshot(
+                monthlyPeriodId,
+                today,
+                new CalculatedDailyLimit(safeToSpendToday),
+                new ActualSpentAmount(spentToday),
+                new CommittedPlannerAmount(reservedThisWeek)
+            ));
         }
     }
 }

@@ -7,8 +7,11 @@ namespace Domain.Entities.Transactions
 {
     public class MobileNotificationLog : BaseEntity
     {
+        public const int MaxClientEventIdLength = 100;
+
         public Guid UserDeviceId { get; private set; }
         public Guid? MatchedRuleId { get; private set; }
+        public string? ClientEventId { get; private set; }
         public RawNotificationText RawNotificationText { get; private set; } = null!;
         public ExtractedAmount ExtractedAmount { get; private set; } = null!;
         public ExtractedMerchantName ExtractedMerchantName { get; private set; } = null!;
@@ -27,8 +30,12 @@ namespace Domain.Entities.Transactions
             RawNotificationText rawNotificationText,
             ExtractedAmount extractedAmount,
             ExtractedMerchantName extractedMerchantName,
-            Guid? matchedRuleId = null)
+            Guid? matchedRuleId = null,
+            string? clientEventId = null,
+            DateTimeOffset? capturedAt = null)
         {
+            if (clientEventId is { Length: 0 or > MaxClientEventIdLength })
+                throw new ArgumentException($"ClientEventId must have between 1 and {MaxClientEventIdLength} characters.", nameof(clientEventId));
             if (userDeviceId == Guid.Empty)
                 throw new ArgumentException("UserDeviceId cannot be empty.", nameof(userDeviceId));
 
@@ -38,7 +45,8 @@ namespace Domain.Entities.Transactions
             ExtractedAmount = extractedAmount ?? throw new ArgumentNullException(nameof(extractedAmount));
             ExtractedMerchantName = extractedMerchantName ?? throw new ArgumentNullException(nameof(extractedMerchantName));
             IsReconciled = false;
-            CapturedAt = DateTimeOffset.UtcNow;
+            ClientEventId = clientEventId;
+            CapturedAt = capturedAt ?? DateTimeOffset.UtcNow;
         }
 
         public void ReconcileWithTransaction(Guid transactionId)

@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using System;
 using Application.Contracts.Repositories.Budgets;
 using Application.Contracts.Repositories.Catalogs;
 using Application.Contracts.Repositories.DebtsAndGoals;
@@ -59,6 +60,13 @@ namespace Application.Contracts.Repositories.Common
         IActivityTimeLogRepository ActivityTimeLogs { get; }
         IActivityFinancialCommitmentRepository ActivityFinancialCommitments { get; }
         IActivityTagAssignmentRepository ActivityTagAssignments { get; }
+
+        // Las llamadas anidadas se unen a la transacción abierta: todo se confirma o se descarta junto.
+        Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation);
+        Task ExecuteInTransactionAsync(Func<Task> operation);
+
+        // Para avisos a otros dispositivos: si salieran antes de confirmar, leerían datos viejos o que nunca existieron.
+        Task RunAfterCommitAsync(Func<Task> action);
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }

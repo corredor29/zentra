@@ -15,6 +15,14 @@ namespace Application.Services.Transactions
 
         private const int MaxMerchantNameLength = 120;
 
+        private static readonly Regex InflowPattern = new(
+            @"\b(recibiste|te\s+(enviaron|envi[oó]|consignaron|consign[oó]|transfirieron|transfiri[oó]|abonaron|abon[oó]|pagaron|pag[oó]))\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex OutflowPattern = new(
+            @"\b(pagaste|compraste|compra|enviaste|transferiste|retiraste|retiro)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
         private readonly IUnitOfWork _unitOfWork;
 
         public NotificationParserRuleService(IUnitOfWork unitOfWork)
@@ -26,6 +34,10 @@ namespace Application.Services.Transactions
         {
             return await _unitOfWork.NotificationParserRules.GetActiveByInstitutionIdAsync(institutionId);
         }
+
+        // "Te enviaron $50.000" tiene monto igual que una compra, pero registrarlo como gasto falsearía el tope diario
+        public bool IsInflow(string rawText)
+            => InflowPattern.IsMatch(rawText) && !OutflowPattern.IsMatch(rawText);
 
         public async Task<(decimal Amount, string MerchantName, Guid MatchedRuleId)?> TryParseNotificationAsync(
             Guid institutionId,

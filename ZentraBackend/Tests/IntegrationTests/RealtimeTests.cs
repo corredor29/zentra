@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using Domain.ValueObjects.Identity.SignalrConnection;
 using IntegrationTests.Support;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -36,7 +37,7 @@ public class RealtimeTests(ZentraApiFixture fixture)
         Assert.Equal("YELLOW", (await pc.WaitFor("BudgetThresholdAlert")).Text("semaphoreStatus"));
 
         await user.Spend(period, account, 1_000m, category);
-        await user.Spend(period, account, 20_000m, category);
+        await user.Spend(period, account, 14_000m, category);
         await pc.WaitFor("BudgetThresholdAlert", e => e.Text("semaphoreStatus") == "RED");
         Assert.Equal(2, pc.Count("BudgetThresholdAlert"));
 
@@ -110,7 +111,17 @@ public class RealtimeTests(ZentraApiFixture fixture)
 
         var listener = new Listener(connection);
         await connection.StartAsync();
-        return listener;
+
+        // StartAsync termina antes que OnConnectedAsync en el servidor: sin esta espera el primer evento puede perderse
+        var id = new ConnectionId(connection.ConnectionId!);
+        for (var i = 0; i < 100; i++)
+        {
+            if (await fixture.QueryAsync(db => db.SignalrConnections.AnyAsync(c => c.ConnectionId == id)))
+                return listener;
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("El servidor no registró la conexión.");
     }
 
     private sealed class Listener : IAsyncDisposable

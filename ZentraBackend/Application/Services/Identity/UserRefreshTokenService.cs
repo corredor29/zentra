@@ -11,6 +11,11 @@ namespace Application.Services.Identity
 {
     public class UserRefreshTokenService : IUserRefreshTokenService
     {
+        private const string InvalidTokenMessage = "El Refresh Token es inválido, ha expirado o fue revocado.";
+
+        // Con mala señal la respuesta puede perderse después de rotar: el reintento inmediato no es un robo.
+        private static readonly TimeSpan RotationGracePeriod = TimeSpan.FromSeconds(30);
+
         private readonly IUnitOfWork _unitOfWork;
         private readonly IJwtTokenGenerator _jwtTokenGenerator;
 
@@ -25,8 +30,25 @@ namespace Application.Services.Identity
             var incomingHash = _jwtTokenGenerator.ComputeSha256Hash(request.RefreshToken);
             var storedToken = await _unitOfWork.UserRefreshTokens.GetByTokenHashAsync(incomingHash);
 
-            if (storedToken is null || !storedToken.IsActive())
-                throw new UnauthorizedAccessException("El Refresh Token es inválido, ha expirado o fue revocado.");
+            if (storedToken is null || storedToken.IsExpired())
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+
+            var isRetry = storedToken.IsRevoked;
+            if (isRetry && !await IsRecentRotationAsync(storedToken))
+            {
+                // Un token ya reemplazado que reaparece indica una copia robada: se cierra la sesión de ese dispositivo
+                if (storedToken.ReplacedByTokenHash is not null)
+                {
+                    await _unitOfWork.UserRefreshTokens.RevokeDeviceTokensAsync(storedToken.UserDeviceId);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+            }
+
+            var device = await _unitOfWork.UserDevices.GetByIdAsync(storedToken.UserDeviceId);
+            if (device is null || !device.IsAuthorized)
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
 
             var user = await _unitOfWork.Users.GetByIdAsync(storedToken.UserId);
             if (user is null || !user.IsActive)
@@ -36,8 +58,11 @@ namespace Application.Services.Identity
             var newRawRefreshToken = _jwtTokenGenerator.GenerateRefreshToken();
             var newRefreshTokenHash = new TokenHash(_jwtTokenGenerator.ComputeSha256Hash(newRawRefreshToken));
 
-            storedToken.Revoke(newRefreshTokenHash);
-            _unitOfWork.UserRefreshTokens.Update(storedToken);
+            if (!isRetry)
+            {
+                storedToken.Revoke(newRefreshTokenHash);
+                _unitOfWork.UserRefreshTokens.Update(storedToken);
+            }
 
             var replacementToken = new UserRefreshToken(
                 user.Id,
@@ -60,6 +85,17 @@ namespace Application.Services.Identity
                 storedToken.UserDeviceId,
                 null
             );
+        }
+
+        private async Task<bool> IsRecentRotationAsync(UserRefreshToken token)
+        {
+            if (token.ReplacedByTokenHash is null)
+                return false;
+
+            var replacement = await _unitOfWork.UserRefreshTokens.GetByTokenHashAsync(token.ReplacedByTokenHash.Value);
+            return replacement is not null
+                && !replacement.IsRevoked
+                && DateTimeOffset.UtcNow - replacement.CreatedAt <= RotationGracePeriod;
         }
 
         public async Task RevokeAllUserTokensAsync(Guid userId)

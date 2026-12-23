@@ -10,5 +10,6 @@ namespace Application.Contracts.Services.Budgets
         Task<(MonthlyPeriodDashboardResponse Period, bool Created)> OpenOrGetAsync(Guid userId, OpenMonthlyPeriodRequest request);
         Task<MonthlyPeriodDashboardResponse?> GetDashboardByYearAndMonthAsync(Guid userId, int year, int month);
         Task ClosePeriodAsync(Guid userId, Guid monthlyPeriodId);
+        Task ReopenPeriodAsync(Guid userId, Guid monthlyPeriodId);
     }
 }

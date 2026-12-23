@@ -17,7 +17,7 @@ namespace Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -61,7 +61,12 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("ToCategoryBudgetId")
                         .HasDatabaseName("ix_budget_reallocations_to_category_budget_id");
 
-                    b.ToTable("budget_reallocations", (string)null);
+                    b.ToTable("budget_reallocations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_budget_reallocations_different_budgets", "from_category_budget_id <> to_category_budget_id");
+
+                            t.HasCheckConstraint("ck_budget_reallocations_moved_amount", "moved_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Budgets.Category", b =>
@@ -148,7 +153,12 @@ namespace Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_category_budgets_monthly_period_id_category_id");
 
-                    b.ToTable("category_budgets", (string)null);
+                    b.ToTable("category_budgets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_category_budgets_alert_threshold_percent", "alert_threshold_percent BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_category_budgets_initial_assigned_limit", "initial_assigned_limit >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Budgets.DailySpendingSnapshot", b =>
@@ -229,7 +239,10 @@ namespace Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_monthly_periods_user_id_year_month");
 
-                    b.ToTable("monthly_periods", (string)null);
+                    b.ToTable("monthly_periods", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_monthly_periods_month", "month BETWEEN 1 AND 12");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Budgets.PeriodIncomeSource", b =>
@@ -275,7 +288,12 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("TargetAccountId")
                         .HasDatabaseName("ix_period_income_sources_target_account_id");
 
-                    b.ToTable("period_income_sources", (string)null);
+                    b.ToTable("period_income_sources", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_period_income_sources_expected_amount", "expected_amount > 0");
+
+                            t.HasCheckConstraint("ck_period_income_sources_expected_day", "expected_day BETWEEN 1 AND 31");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Catalogs.AccountType", b =>
@@ -336,7 +354,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_category_groups");
 
-                    b.ToTable("category_groups", (string)null);
+                    b.ToTable("category_groups", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_category_groups_suggested_income_percentage", "suggested_income_percentage BETWEEN 0 AND 100");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Catalogs.FinancialAccount", b =>
@@ -477,7 +498,14 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("FinancialAccountId")
                         .HasDatabaseName("ix_credit_card_profiles_financial_account_id");
 
-                    b.ToTable("credit_card_profiles", (string)null);
+                    b.ToTable("credit_card_profiles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_credit_card_profiles_billing_cutoff_day", "billing_cutoff_day BETWEEN 1 AND 31");
+
+                            t.HasCheckConstraint("ck_credit_card_profiles_credit_limit", "credit_limit > 0");
+
+                            t.HasCheckConstraint("ck_credit_card_profiles_payment_due_day", "payment_due_day BETWEEN 1 AND 31");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.DebtsAndGoals.Debt", b =>
@@ -528,7 +556,12 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_debts_user_id");
 
-                    b.ToTable("debts", (string)null);
+                    b.ToTable("debts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_debts_interest_rate_monthly", "interest_rate_monthly >= 0");
+
+                            t.HasCheckConstraint("ck_debts_principal_amount", "principal_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.DebtsAndGoals.DebtInstallment", b =>
@@ -567,11 +600,22 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_debt_installments");
 
+                    b.HasIndex("DueDate")
+                        .HasDatabaseName("ix_debt_installments_due_date")
+                        .HasFilter("is_paid = FALSE");
+
                     b.HasIndex("DebtId", "InstallmentNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_debt_installments_debt_id_installment_number");
 
-                    b.ToTable("debt_installments", (string)null);
+                    b.ToTable("debt_installments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_debt_installments_installment_number", "installment_number >= 1");
+
+                            t.HasCheckConstraint("ck_debt_installments_interest_portion", "interest_portion >= 0");
+
+                            t.HasCheckConstraint("ck_debt_installments_principal_portion", "principal_portion >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.DebtsAndGoals.DebtType", b =>
@@ -658,7 +702,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_savings_goals_user_id");
 
-                    b.ToTable("savings_goals", (string)null);
+                    b.ToTable("savings_goals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_savings_goals_total_target_cost", "total_target_cost > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.DebtsAndGoals.SavingsGoalMilestone", b =>
@@ -693,7 +740,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("SavingsGoalId")
                         .HasDatabaseName("ix_savings_goal_milestones_savings_goal_id");
 
-                    b.ToTable("savings_goal_milestones", (string)null);
+                    b.ToTable("savings_goal_milestones", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_savings_goal_milestones_target_amount", "target_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Identity.RealtimeNotification", b =>
@@ -748,8 +798,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_realtime_notifications");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_realtime_notifications_user_id");
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_realtime_notifications_user_id_created_at")
+                        .HasFilter("is_read = FALSE");
 
                     b.ToTable("realtime_notifications", (string)null);
                 });
@@ -889,7 +941,10 @@ namespace Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_user_devices_user_id_device_identifier");
 
-                    b.ToTable("user_devices", (string)null);
+                    b.ToTable("user_devices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_devices_device_platform", "device_platform IN ('ANDROID_APK', 'WEB_DESKTOP', 'WEB_MOBILE')");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Identity.UserRefreshToken", b =>
@@ -1001,7 +1056,12 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_activities_user_id");
 
-                    b.ToTable("activities", (string)null);
+                    b.ToTable("activities", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_activities_cognitive_load_level", "cognitive_load_level BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_activities_estimated_duration_minutes", "estimated_duration_minutes > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Productivity.ActivityFinancialCommitment", b =>
@@ -1039,7 +1099,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("LinkedDebtInstallmentId")
                         .HasDatabaseName("ix_activity_financial_commitments_linked_debt_installment_id");
 
-                    b.ToTable("activity_financial_commitments", (string)null);
+                    b.ToTable("activity_financial_commitments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_activity_financial_commitments_reserved_amount", "reserved_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Productivity.ActivitySchedule", b =>
@@ -1067,7 +1130,13 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasKey("ActivityId")
                         .HasName("pk_activity_schedules");
 
-                    b.ToTable("activity_schedules", (string)null);
+                    b.HasIndex("WeekMondayDate", "DayOfWeek", "ListSortOrder")
+                        .HasDatabaseName("ix_activity_schedules_week_monday_date_day_of_week_list_sort_o");
+
+                    b.ToTable("activity_schedules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_activity_schedules_day_of_week", "day_of_week BETWEEN 1 AND 7");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Productivity.ActivitySubtask", b =>
@@ -1185,7 +1254,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("ActivityId")
                         .HasDatabaseName("ix_activity_time_logs_activity_id");
 
-                    b.ToTable("activity_time_logs", (string)null);
+                    b.ToTable("activity_time_logs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_activity_time_logs_actual_minutes", "actual_minutes > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Simulations.SimulationCategoryCut", b =>
@@ -1209,7 +1281,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("CategoryBudgetId")
                         .HasDatabaseName("ix_simulation_category_cuts_category_budget_id");
 
-                    b.ToTable("simulation_category_cuts", (string)null);
+                    b.ToTable("simulation_category_cuts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_simulation_category_cuts_suggested_cut_amount", "suggested_cut_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Simulations.SimulationParameterItem", b =>
@@ -1289,7 +1364,12 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("MonthlyPeriodId")
                         .HasDatabaseName("ix_simulation_scenarios_monthly_period_id");
 
-                    b.ToTable("simulation_scenarios", (string)null);
+                    b.ToTable("simulation_scenarios", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_simulation_scenarios_simulated_months", "simulated_months >= 1");
+
+                            t.HasCheckConstraint("ck_simulation_scenarios_target_amount", "target_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Transactions.MobileNotificationLog", b =>
@@ -1302,6 +1382,11 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CapturedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("captured_at");
+
+                    b.Property<string>("ClientEventId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("client_event_id");
 
                     b.Property<decimal>("ExtractedAmount")
                         .HasPrecision(18, 2)
@@ -1345,8 +1430,14 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("MatchedRuleId")
                         .HasDatabaseName("ix_mobile_notification_logs_matched_rule_id");
 
-                    b.HasIndex("UserDeviceId")
-                        .HasDatabaseName("ix_mobile_notification_logs_user_device_id");
+                    b.HasIndex("UserDeviceId", "ClientEventId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_mobile_notification_logs_user_device_id_client_event_id")
+                        .HasFilter("client_event_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "UserDeviceId" }, "ix_mobile_notification_logs_unreconciled")
+                        .HasDatabaseName("ix_mobile_notification_logs_user_device_id")
+                        .HasFilter("is_reconciled = FALSE");
 
                     b.ToTable("mobile_notification_logs", (string)null);
                 });
@@ -1440,10 +1531,14 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("MerchantId")
                         .HasDatabaseName("ix_transactions_merchant_id");
 
-                    b.HasIndex("MonthlyPeriodId")
-                        .HasDatabaseName("ix_transactions_monthly_period_id");
+                    b.HasIndex("MonthlyPeriodId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_transactions_monthly_period_id_occurred_at");
 
-                    b.ToTable("transactions", (string)null);
+                    b.ToTable("transactions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_transactions_total_amount", "total_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Transactions.TransactionCategorySplit", b =>
@@ -1467,7 +1562,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_transaction_category_splits_category_id");
 
-                    b.ToTable("transaction_category_splits", (string)null);
+                    b.ToTable("transaction_category_splits", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_transaction_category_splits_allocated_amount", "allocated_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Transactions.TransactionDebtSettlement", b =>
@@ -1491,7 +1589,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("DebtInstallmentId")
                         .HasDatabaseName("ix_transaction_debt_settlements_debt_installment_id");
 
-                    b.ToTable("transaction_debt_settlements", (string)null);
+                    b.ToTable("transaction_debt_settlements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_transaction_debt_settlements_amount_applied", "amount_applied > 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Transactions.TransactionGoalDeposit", b =>

@@ -32,7 +32,12 @@ namespace Application.Services.Simulations
             _categoryCutService = categoryCutService;
         }
 
-        public async Task<PurchaseSimulationResultResponse> SimulateAndSavePurchaseScenarioAsync(
+        public Task<PurchaseSimulationResultResponse> SimulateAndSavePurchaseScenarioAsync(
+            Guid userId,
+            SimulatePurchaseScenarioRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => SimulateAndSavePurchaseScenarioCoreAsync(userId, request));
+
+        private async Task<PurchaseSimulationResultResponse> SimulateAndSavePurchaseScenarioCoreAsync(
             Guid userId,
             SimulatePurchaseScenarioRequest request)
         {

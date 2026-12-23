@@ -11,5 +11,6 @@ namespace Application.DTOs.Transactions.Responses
         public const string PendingReconciliation = "PENDING_RECONCILIATION";
         public const string Duplicate = "DUPLICATE";
         public const string Ignored = "IGNORED";
+        public const string InflowIgnored = "INFLOW_IGNORED";
     }
 }

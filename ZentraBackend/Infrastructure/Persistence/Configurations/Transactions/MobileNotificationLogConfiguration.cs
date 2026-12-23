@@ -13,6 +13,13 @@ namespace Infrastructure.Persistence.Configurations.Transactions
 
             builder.HasKey(x => x.Id);
 
+            builder.Property(x => x.ClientEventId)
+                .HasMaxLength(MobileNotificationLog.MaxClientEventIdLength);
+
+            builder.HasIndex(x => new { x.UserDeviceId, x.ClientEventId })
+                .IsUnique()
+                .HasFilter("client_event_id IS NOT NULL");
+
             builder.Property(x => x.RawNotificationText)
                 .HasConversion(v => v.Value, v => new RawNotificationText(v))
                 .HasMaxLength(1000)

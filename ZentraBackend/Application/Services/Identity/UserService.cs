@@ -29,7 +29,10 @@ namespace Application.Services.Identity
             _userDeviceService = userDeviceService;
         }
 
-        public async Task<AuthTokensResponse> RegisterAsync(RegisterUserRequest request)
+        public Task<AuthTokensResponse> RegisterAsync(RegisterUserRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => RegisterCoreAsync(request));
+
+        private async Task<AuthTokensResponse> RegisterCoreAsync(RegisterUserRequest request)
         {
             var emailVo = new Email(request.Email);
 

@@ -8,7 +8,7 @@ namespace Application.Contracts.Repositories.Budgets
 {
     public interface IDailySpendingSnapshotRepository : IRepository<DailySpendingSnapshot>
     {
-        Task<DailySpendingSnapshot?> GetByDateAsync(Guid monthlyPeriodId, DateOnly snapshotDate);
+        Task UpsertAsync(DailySpendingSnapshot snapshot);
         Task<IReadOnlyList<DailySpendingSnapshot>> GetByMonthlyPeriodIdAsync(Guid monthlyPeriodId);
     }
 }

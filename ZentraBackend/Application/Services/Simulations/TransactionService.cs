@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Application.Contracts.Repositories.Common;
+using Application.Contracts.Services.Budgets;
 using Application.Contracts.Services.Realtime;
 using Application.Contracts.Services.Transactions;
 using Application.DTOs.Transactions.Requests;
@@ -14,24 +15,33 @@ namespace Application.Services.Transactions
 {
     public class TransactionService : ITransactionService
     {
+        // Margen para relojes de celular ligeramente adelantados
+        private static readonly TimeSpan ClockTolerance = TimeSpan.FromMinutes(5);
+
         private readonly IUnitOfWork _unitOfWork;
         private readonly ITransactionCategorySplitService _splitService;
         private readonly ITransactionDebtSettlementService _debtSettlementService;
         private readonly ITransactionGoalDepositService _goalDepositService;
         private readonly IRealtimeEventPublisher _realtimePublisher;
+        private readonly ICategoryBudgetService _categoryBudgetService;
+        private readonly TimeProvider _timeProvider;
 
         public TransactionService(
             IUnitOfWork unitOfWork,
             ITransactionCategorySplitService splitService,
             ITransactionDebtSettlementService debtSettlementService,
             ITransactionGoalDepositService goalDepositService,
-            IRealtimeEventPublisher realtimePublisher)
+            IRealtimeEventPublisher realtimePublisher,
+            ICategoryBudgetService categoryBudgetService,
+            TimeProvider timeProvider)
         {
             _unitOfWork = unitOfWork;
             _splitService = splitService;
             _debtSettlementService = debtSettlementService;
             _goalDepositService = goalDepositService;
             _realtimePublisher = realtimePublisher;
+            _categoryBudgetService = categoryBudgetService;
+            _timeProvider = timeProvider;
         }
 
         public async Task<IReadOnlyList<TransactionResponse>> GetByMonthlyPeriodIdAsync(Guid userId, Guid monthlyPeriodId)
@@ -63,13 +73,24 @@ namespace Application.Services.Transactions
             return await BuildTransactionDtoAsync(userId, tx);
         }
 
-        public async Task<TransactionResponse> RegisterAsync(Guid userId, RegisterTransactionRequest request)
+        public Task<TransactionResponse> RegisterAsync(Guid userId, RegisterTransactionRequest request)
+            => _unitOfWork.ExecuteInTransactionAsync(() => RegisterCoreAsync(userId, request));
+
+        private async Task<TransactionResponse> RegisterCoreAsync(Guid userId, RegisterTransactionRequest request)
         {
+            await _unitOfWork.MonthlyPeriods.LockAsync(request.MonthlyPeriodId);
+
             var period = await _unitOfWork.MonthlyPeriods.GetByIdAsync(request.MonthlyPeriodId)
                 ?? throw new InvalidOperationException("El periodo mensual no existe.");
 
             if (period.UserId != userId)
                 throw new InvalidOperationException("No tienes permiso sobre este periodo mensual.");
+
+            period.EnsureOpen();
+
+            var now = _timeProvider.GetUtcNow();
+            if (request.OccurredAt > now + ClockTolerance)
+                throw new InvalidOperationException("La fecha del movimiento no puede ser futura.");
 
             var account = await _unitOfWork.FinancialAccounts.GetByIdAsync(request.FinancialAccountId)
                 ?? throw new InvalidOperationException("La cuenta financiera seleccionada no existe.");
@@ -81,11 +102,17 @@ namespace Application.Services.Transactions
 
             if (request.CategorySplits is not null && request.CategorySplits.Count > 0)
             {
+                if (request.CategorySplits.DistinctBy(s => s.CategoryId).Count() != request.CategorySplits.Count)
+                    throw new InvalidOperationException("Cada categoría puede aparecer una sola vez en la división del gasto.");
+
                 var splitsSum = request.CategorySplits.Sum(s => s.AllocatedAmount);
                 if (Math.Round(splitsSum, 2) != Math.Round(request.TotalAmount, 2))
                     throw new InvalidOperationException(
                         $"La suma de las categorías ({splitsSum:C2}) debe ser exactamente igual al monto total de la transacción ({request.TotalAmount:C2}).");
             }
+
+            if (!request.IsInflow)
+                await EnsureBudgetsCoverAsync(period.Id, request.CategorySplits);
 
             var budgetLevelsBefore = await _realtimePublisher.CaptureBudgetLevelsAsync(
                 userId,
@@ -99,7 +126,7 @@ namespace Application.Services.Transactions
                 new TransactionTotalAmount(request.TotalAmount),
                 request.IsInflow,
                 request.MerchantId,
-                request.OccurredAt
+                request.OccurredAt ?? now
             );
 
             await _unitOfWork.Transactions.AddAsync(transaction);
@@ -131,7 +158,10 @@ namespace Application.Services.Transactions
             return await BuildTransactionDtoAsync(userId, transaction);
         }
 
-        public async Task DeleteAsync(Guid userId, Guid transactionId)
+        public Task DeleteAsync(Guid userId, Guid transactionId)
+            => _unitOfWork.ExecuteInTransactionAsync(() => DeleteCoreAsync(userId, transactionId));
+
+        private async Task DeleteCoreAsync(Guid userId, Guid transactionId)
         {
             var tx = await _unitOfWork.Transactions.GetByIdAsync(transactionId);
             if (tx is null) return;
@@ -140,10 +170,22 @@ namespace Application.Services.Transactions
             if (period is null || period.UserId != userId)
                 return;
 
+            period.EnsureOpen();
+
             _unitOfWork.Transactions.Delete(tx);
             await _unitOfWork.SaveChangesAsync();
 
             await _realtimePublisher.PublishDailyLimitUpdatedAsync(userId, period.Id);
+        }
+
+        private async Task EnsureBudgetsCoverAsync(Guid monthlyPeriodId, IReadOnlyList<CategorySplitItemRequest>? splits)
+        {
+            foreach (var group in (splits ?? Array.Empty<CategorySplitItemRequest>()).GroupBy(s => s.CategoryId))
+            {
+                var overdraft = await _categoryBudgetService.FindOverdraftAsync(monthlyPeriodId, group.Key, group.Sum(s => s.AllocatedAmount));
+                if (overdraft is not null)
+                    throw overdraft;
+            }
         }
 
         private async Task EnsureLinkedEntitiesBelongToUserAsync(Guid userId, RegisterTransactionRequest request)

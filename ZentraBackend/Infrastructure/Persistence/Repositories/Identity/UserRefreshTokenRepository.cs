@@ -32,5 +32,17 @@ namespace Infrastructure.Persistence.Repositories.Identity
                 token.Revoke();
             }
         }
+
+        public async Task RevokeDeviceTokensAsync(Guid userDeviceId)
+        {
+            var activeTokens = await _dbSet
+                .Where(t => t.UserDeviceId == userDeviceId && !t.IsRevoked)
+                .ToListAsync();
+
+            foreach (var token in activeTokens)
+            {
+                token.Revoke();
+            }
+        }
     }
 }
