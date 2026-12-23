@@ -47,9 +47,9 @@ export default function BudgetPage() {
           ariaLabel="Cero"
           rail={
             <>
-              <EmptyRail label={`EMPTY · PRESUPUESTO${y && m ? ` · ${String(m).padStart(2, '0')}/${y}` : ''}`} />
+              <EmptyRail label={`PRESUPUESTO${y && m ? ` · ${String(m).padStart(2, '0')}/${y}` : ''}`} />
               <div className="mt-2 flex items-baseline justify-between in" style={i(1)}>
-                <span className="empty-stat">Periodo <em>{open ? 'OPEN' : 'CLOSED'}</em></span>
+                <span className="empty-stat">Periodo <em>{open ? 'abierto' : 'cerrado'}</em></span>
                 <span className="empty-stat">Categorías · 0</span>
               </div>
             </>
@@ -109,7 +109,7 @@ export default function BudgetPage() {
         <span className="pill p-mint">Categorías <span className="num">{categories.length}</span></span>
         <Link to="/budget/incomes" className="pill p-mute press">Ingresos{incomes && <> <span className="num">{incomes.length}</span></>}</Link>
         <Link to="/budget/snapshots" className="pill p-mute press">Historial diario</Link>
-        <Link to="/budget/setup" className="pill p-mute press">Setup</Link>
+        <Link to="/budget/setup" className="pill p-mute press">Configurar</Link>
       </div>
 
       <div className="mt-4">

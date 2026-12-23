@@ -1,9 +1,9 @@
-import { useMemo, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useDashboard, type CategoryBudgetStatusResponse, type SemaphoreStatus } from '@/features/budgets'
 import { usePendingSummary } from '@/features/transactions'
-import { ErrorState, EmptyPoster, EmptyRail, EmptyCTA, HomeSkeleton, Sk, LuBell, LuSettings, LuChevronDown, LuLock, LuSmartphone, SkeletonBlock, cn, useSignalItems } from '@/shared/ui'
+import { ErrorState, EmptyPoster, EmptyRail, EmptyCTA, HomeSkeleton, Sk, LuBell, LuSettings, LuChevronDown, LuLock, LuSmartphone, SkeletonBlock, cn, useSignalItems, useSignals, LuCheck, Sheet } from '@/shared/ui'
 import { zArc, zArcTicks } from '@/shared/lib/zArc'
 
 const i = (n: number) => ({ ['--i' as string]: n }) as CSSProperties
@@ -86,6 +86,9 @@ export default function HomePage() {
   const { state, data, reload } = useDashboard()
   const pending = usePendingSummary()
   const signals = useSignalItems()
+  const { dismiss } = useSignals()
+  const [inboxOpen, setInboxOpen] = useState(false)
+  const inbox = signals.filter((s) => s.inbox)
 
   const categories = useMemo(() => data?.categoryBudgets ?? [], [data])
   const shown = categories.slice(0, 4)
@@ -100,7 +103,7 @@ export default function HomePage() {
 
   // Ticker: only real items — live SignalR banners + API daily facts. No invented events.
   const tickerItems: { t?: string; text: string }[] = [
-    ...signals.map((s) => ({ text: [s.title, s.body].filter(Boolean).join(' · ') })),
+    ...signals.filter((s) => !s.inbox).map((s) => ({ text: [s.title, s.body].filter(Boolean).join(' · ') })),
     ...(pending.count ? [{ text: `${pending.count} pendiente${pending.count > 1 ? 's' : ''} ${money(pending.totalAmount)}` }] : []),
     ...(daily ? [{ text: `Tope de hoy ${money(daily.safeToSpendToday)}` }] : []),
   ]
@@ -115,14 +118,30 @@ export default function HomePage() {
       )}
       <div className="flex items-center gap-1">
         <span className="meta mr-1">{clock}</span>
-        <button type="button" className="press tap relative grid size-11 place-items-center rounded-[12px] cell" aria-label={`Notificaciones, ${signals.length} nuevas`}>
+        <button type="button" className="press tap relative grid size-11 place-items-center rounded-[12px] cell" aria-label={`Notificaciones, ${inbox.length} nuevas`} onClick={() => setInboxOpen(true)}>
           <LuBell className="size-[18px]" />
-          {signals.length > 0 && <span className="badge2 num">{pad2(signals.length)}</span>}
+          {inbox.length > 0 && <span className="badge2 num">{pad2(inbox.length)}</span>}
         </button>
         <button type="button" onClick={goSettings} className="press tap grid size-11 place-items-center rounded-full border border-line bg-white/[.04] text-[13px] font-semibold tracking-[-.02em] text-text" aria-label="Perfil y ajustes">
           {initials || <LuSettings className="size-[18px]" />}
         </button>
       </div>
+      <Sheet open={inboxOpen} onClose={() => setInboxOpen(false)} title="Notificaciones">
+        <div className="px-2 pb-2">
+          {inbox.length === 0 && <p className="py-4 text-[14px] text-muted">Estás al día.</p>}
+          <ul className="space-y-2">
+            {inbox.map((n) => (
+              <li key={n.id} className="s2 flex items-start gap-2 p-3">
+                <button type="button" className="press min-w-0 flex-1 text-left" onClick={() => { dismiss(n.id); setInboxOpen(false); navigate(n.kind === 'MobilePaymentCaptured' ? '/transactions/pending' : '/budget') }}>
+                  <span className={cn('block text-[14px] font-semibold', n.tone === 'danger' ? 'text-danger' : 'text-warn')}>{n.title}</span>
+                  <span className="mt-1 block text-[13px] text-muted">{n.body}</span>
+                </button>
+                <button type="button" aria-label={`Marcar como leída: ${n.title}`} onClick={() => dismiss(n.id)} className="press tap -m-2 grid place-items-center text-muted"><LuCheck className="size-4" /></button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Sheet>
     </header>
   )
 
@@ -155,9 +174,9 @@ export default function HomePage() {
           ariaLabel="Cero"
           rail={
             <>
-              <EmptyRail label={`EMPTY · ${monthTag} ${date.getFullYear()}`} />
+              <EmptyRail label={`${monthTag} ${date.getFullYear()}`} />
               <div className="mt-2 flex items-baseline justify-between in" style={i(1)}>
-                <span className="empty-stat">Periodo <em>OPEN</em></span>
+                <span className="empty-stat">Periodo <em>abierto</em></span>
                 <span className="empty-stat">Presupuesto · 0/0</span>
               </div>
             </>
@@ -228,7 +247,7 @@ export default function HomePage() {
                 <div className="border-l border-[var(--accent)] pl-3"><p className="meta">Tope de hoy</p><p className="num text-[26px] font-semibold tracking-[-.04em]">{money(daily.safeToSpendToday)}</p></div>
                 <div className="text-right">
                   <p className="meta">Gastado</p><p className="num text-[15px]">{money(spentOnly)}</p>
-                  {pendingAmt > 0 && <p className="meta mt-1 !text-warn">+ {money(pendingAmt)} pend.</p>}
+                  {pendingAmt > 0 && <p className="meta mt-1 !text-warn">+ {money(pendingAmt)}<br />por asignar</p>}
                 </div>
               </div>
             )}
@@ -259,15 +278,14 @@ export default function HomePage() {
 
         {data && (
           <>
-            <p className="k-idx mt-7 in" style={i(8)}><b>02</b> Mes · Bento</p>
+            <p className="k-idx mt-7 in" style={i(8)}><b>02</b> Este mes</p>
             <div className="g4 mt-3">
               <div className="cell rad-a c3 r2 corner p-4 in" style={i(9)}>
                 <p className="meta">Sin asignar</p><p className="d-40 num mt-3">{money(data.unassignedFreeCashFlow)}</p>
                 <p className="mt-2 text-[12px] text-muted">Cada peso con trabajo · base cero</p><div className="ticks-x mt-4" />
               </div>
               <div className="cell rad-b c1 nudge p-2.5 text-center in" style={i(10)}><p className="meta">Día</p><p className="num text-[22px] font-semibold">{pad2(date.getDate())}</p></div>
-              {/* Racha: no API field yet — stub. */}
-              <div className="cell rad-c c1 p-2.5 text-center in" style={i(11)}><p className="meta">Racha</p><p className="num text-[22px] font-semibold text-muted">—</p></div>
+              <div className="cell rad-c c1 p-2.5 text-center in" style={i(11)}><p className="meta">Faltan</p><p className="num text-[22px] font-semibold">{pad2(data.dailyStatus.remainingDaysInMonth)}</p></div>
               <div className="cell rad-c c2 p-3 in" style={i(12)}><p className="meta">Cuotas deuda</p><p className="num mt-1 text-[17px] font-medium">{money(data.totalDebtInstallmentsThisMonth)}</p><p className="meta mt-1">Este mes</p></div>
               <div className="cell rad-a c2 hgrid p-3 in" style={i(13)}><p className="meta">Metas · ahorro</p><p className="num mt-1 text-[17px] font-medium">{money(data.totalSavingsGoalsThisMonth)}</p><p className="meta mt-1">Este mes</p></div>
             </div>
@@ -283,7 +301,7 @@ export default function HomePage() {
         {hasRed && (
           <p className="mt-3 flex gap-2 text-[11.5px] leading-snug text-muted">
             <LuLock className="mt-0.5 size-3.5 shrink-0 text-danger" />
-            Categorías en ROJO (API): nuevos gastos bloqueados solo en la app hasta reasignar.
+            Las categorías agotadas no admiten gastos hasta que les reasignes saldo.
           </p>
         )}
       </div>

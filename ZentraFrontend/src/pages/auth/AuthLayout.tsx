@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { LogoWordmark } from '@/shared/ui'
 
 const i = (n: number) => ({ ['--i' as string]: n }) as CSSProperties
 
@@ -16,8 +17,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}
       >
         <div className="mt-3 flex items-start justify-between in" style={i(0)}>
-          <div className="meta leading-[14px]">ZNT/OS<br /><span className="text-text">v2.2.0 · build 0412</span></div>
-          <div className="meta text-right leading-[14px]">SESSION ⟶ —<br /><span className="text-mint">● POCO F9 PRO</span></div>
+          <LogoWordmark />
         </div>
         <div className="mt-4 flex items-center gap-3 in" style={i(1)}>
           <span className="meta text-mint">001</span><span className="h-px flex-1 bg-[var(--line2)]" /><span className="meta">Finanzas personales · COP</span>

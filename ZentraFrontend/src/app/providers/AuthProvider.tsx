@@ -50,7 +50,7 @@ function currentDevice() {
   return {
     deviceIdentifier: getDeviceIdentifier(),
     devicePlatform,
-    deviceName: devicePlatform === 'WEB_MOBILE' ? 'Navegador móvil' : 'Navegador de escritorio',
+    deviceName: { ANDROID_APK: 'App Android', WEB_MOBILE: 'Navegador móvil', WEB_DESKTOP: 'Navegador de escritorio' }[devicePlatform],
   }
 }
 
@@ -84,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     writeSession({
       userId: t.userId, email: t.email, fullName: t.fullName, accessToken: t.accessToken, refreshToken: t.refreshToken,
       expiresAt: t.expiresAt, userDeviceId: t.userDeviceId, deviceIdentifier: getDeviceIdentifier(), remember,
+      webhookSecretKey: t.webhookSecretKey,
     })
     setUser({ userId: t.userId, email: t.email, fullName: t.fullName, userDeviceId: t.userDeviceId })
     setExpired(false)

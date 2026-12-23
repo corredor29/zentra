@@ -76,7 +76,7 @@ export function refreshSession(): Promise<StoredSession | null> {
       if (!res.ok) throw await toApiError(res)
       const t = (await res.json()) as Partial<StoredSession>
       // Response = AuthTokensResponse; keep remember + deviceIdentifier from the current session.
-      const next: StoredSession = { ...current, ...t, deviceIdentifier: current.deviceIdentifier, remember: current.remember } as StoredSession
+      const next: StoredSession = { ...current, ...t, webhookSecretKey: t.webhookSecretKey ?? current.webhookSecretKey, deviceIdentifier: current.deviceIdentifier, remember: current.remember } as StoredSession
       writeSession(next)
       return next
     } finally {

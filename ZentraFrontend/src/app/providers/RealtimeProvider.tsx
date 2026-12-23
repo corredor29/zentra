@@ -25,13 +25,13 @@ export const bannerFor = {
     kind: 'MobilePaymentCaptured', tone: p.generatedTransactionId ? 'ok' : 'warn',
     title: p.generatedTransactionId ? 'Pago registrado' : 'Pago por clasificar',
     body: `${p.extractedMerchantName ?? p.institutionName} · ${formatCop(p.extractedAmount)}${p.generatedTransactionId ? '' : ' · Asigna una categoría'}`,
-    autoHideMs: 0,
+    autoHideMs: 8000,
   }),
   threshold: (p: CategoryBudgetStatusResponse): SignalInput => ({
     kind: 'BudgetThresholdAlert', tone: p.semaphoreStatus === 'RED' ? 'danger' : 'warn',
     title: p.semaphoreStatus === 'RED' ? `${p.categoryName}: llegaste al 100%` : `${p.categoryName}: Atento`,
     body: p.semaphoreStatus === 'RED' ? 'Puedes reasignar desde otra categoría.' : `Te quedan ${formatCop(Math.max(0, p.availableAmount))}.`,
-    autoHideMs: p.semaphoreStatus === 'RED' ? 0 : 6000,
+    autoHideMs: p.semaphoreStatus === 'RED' ? 8000 : 6000,
   }),
   weekly: (_p: WeeklyActivitySyncedEvent): SignalInput => ({
     kind: 'WeeklyActivitySynced', tone: 'ok', title: 'Tu semana se actualizó',
@@ -42,7 +42,7 @@ export const bannerFor = {
     tone: n.type === 'BUDGET_THRESHOLD_ALERT' ? 'danger' : 'warn',
     title: n.title ?? (n.type === 'BUDGET_THRESHOLD_ALERT' ? 'Alerta de presupuesto' : 'Pago por clasificar'),
     body: n.message ?? undefined,
-    autoHideMs: 0,
+    inbox: true,
   }),
 }
 
@@ -79,8 +79,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     connRef.current = conn
 
     conn.on(HUB_EVENTS.dailyLimitUpdated, (p: DailySafeToSpendResponse) => { pushRef.current(bannerFor.dailyLimit(p)); invalidate('dashboard') })
-    conn.on(HUB_EVENTS.mobilePaymentCaptured, (p: PendingMobileNotificationResponse) => { pushRef.current(bannerFor.mobilePayment(p)); invalidate('pending', 'transactions', 'dashboard') })
-    conn.on(HUB_EVENTS.budgetThresholdAlert, (p: CategoryBudgetStatusResponse) => { pushRef.current(bannerFor.threshold(p)); invalidate('budgets', 'dashboard') })
+    conn.on(HUB_EVENTS.mobilePaymentCaptured, (p: PendingMobileNotificationResponse) => { pushRef.current(bannerFor.mobilePayment(p)); void reconcileUnread() })
+    conn.on(HUB_EVENTS.budgetThresholdAlert, (p: CategoryBudgetStatusResponse) => { pushRef.current(bannerFor.threshold(p)); void reconcileUnread() })
     conn.on(HUB_EVENTS.weeklyActivitySynced, (p: WeeklyActivitySyncedEvent) => { pushRef.current(bannerFor.weekly(p)); invalidate('week') })
 
     conn.onreconnecting(() => setStatus('reconnecting'))

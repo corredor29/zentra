@@ -1,4 +1,6 @@
+import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { isNative } from '@/shared/lib/platform'
 
 export type Theme = 'light' | 'dark'
 const STORAGE_KEY = 'zentra-theme'
@@ -23,6 +25,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    // Named after the background: Dark draws light icons.
+    if (isNative) void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
   }, [theme])
 
   const setTheme = useCallback((next: Theme) => {

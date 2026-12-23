@@ -3,10 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useTheme, type Theme } from '@/app/providers/ThemeProvider'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { BudgetHeader } from '@/features/budgets'
-import { Button, LuArrowUpRight, LuWallet, LuCheck, LuDatabase, LuLogOut, LuMoon, LuShieldCheck, LuSun, Sheet } from '@/shared/ui'
+import { Button, LuArrowUpRight, LuWallet, LuCheck, LuDatabase, LuLogOut, LuMoon, LuShieldCheck, LuSun, LogoWordmark, Sheet } from '@/shared/ui'
 import { SettingsRow, SettingsSection } from './components/SettingsSection'
-
-const APP_VERSION = 'ZNT/OS · v2.2'
 
 function initials(name?: string | null, email?: string | null): string {
   const src = name?.trim() || email?.split('@')[0] || ''
@@ -68,7 +66,7 @@ export default function SettingsPage() {
         <SettingsRow icon={<LuLogOut className="size-[18px]" />} title="Cerrar sesión" hint="Cierra la sesión en este dispositivo" danger onPress={() => setConfirmLogout(true)} />
       </SettingsSection>
 
-      <p className="num mt-8 text-center text-[11px] uppercase tracking-[0.12em] text-muted">{APP_VERSION}</p>
+      <div className="mt-10 flex flex-col items-center gap-2"><LogoWordmark /><p className="num text-[12px] text-muted">Versión {__APP_VERSION__}</p></div>
 
       <Sheet open={confirmLogout} onClose={() => setConfirmLogout(false)} title="¿Cerrar sesión?">
         <div className="px-2 pb-2">

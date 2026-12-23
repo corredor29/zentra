@@ -19,7 +19,7 @@ export function PendingTray({ items, onAssign, className, limit, onSeeAll }: Pen
     <section className={cn('overflow-hidden rounded-card border border-[color:rgba(251,191,36,.28)] bg-[linear-gradient(180deg,rgba(251,191,36,.10),transparent)] in', className)} style={{ ['--i' as string]: 1 }}>
       <div className="flex items-center justify-between px-4 pt-4">
         <p className="text-[14px] font-medium text-text"><LuSmartphone className="mr-1 inline size-4 text-warn" />Por clasificar</p>
-        <span className="mono text-[11px] text-muted">PENDING_RECONCILIATION</span>
+        <span className="text-[12px] text-muted">Elige su categoría</span>
       </div>
       <ul className="divide mt-2">
         {shown.map((p, i) => {

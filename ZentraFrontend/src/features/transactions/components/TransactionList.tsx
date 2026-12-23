@@ -37,7 +37,7 @@ export function TransactionList({
         outlineIndex={2}
         ariaLabel="Sin"
         atmosphere
-        rail={<EmptyRail label="EMPTY · LEDGER" />}
+        rail={<EmptyRail label="MOVIMIENTOS" />}
       >
         <div className="mt-1 flex items-baseline gap-3 in" style={{ ['--i' as string]: 4 }}>
           <span className="d-72 num text-muted/25">0</span>

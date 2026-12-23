@@ -13,14 +13,11 @@ export interface LoginFormProps {
   onSubmit: (values: LoginFormValues) => void
   state?: LoginFormState
   error?: string
-  /** Failed attempts this session (display only — backend has no lockout). */
-  attempt?: number
-  maxAttempts?: number
   className?: string
 }
 
 /** v2.2 — mirrors mocks/auth-login.html form block (thumb zone). */
-export function LoginForm({ onSubmit, state = 'idle', error, attempt = 0, maxAttempts = 5, className }: LoginFormProps) {
+export function LoginForm({ onSubmit, state = 'idle', error, className }: LoginFormProps) {
   const id = useId()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -44,7 +41,6 @@ export function LoginForm({ onSubmit, state = 'idle', error, attempt = 0, maxAtt
           <LuShieldAlert className="mt-0.5 size-4 text-danger" />
           <div className="flex-1">
             <p className="text-[13px] leading-tight">{error ?? 'Correo o contraseña no coinciden'}</p>
-            <p className="meta mt-1">ERR_AUTH · intento {Math.min(attempt, maxAttempts)}/{maxAttempts}</p>
           </div>
         </div>
       )}
@@ -87,7 +83,6 @@ export function LoginForm({ onSubmit, state = 'idle', error, attempt = 0, maxAtt
           <button type="button" aria-pressed={remember} onClick={() => setRemember((v) => !v)} className={cn('meta flex min-h-11 items-center gap-1.5', remember && '!text-text')} title="Mantener sesión en este equipo">
             <LuShieldCheck className={cn('size-3.5', remember && 'text-mint')} />{remember ? 'Sesión ligada a este equipo' : 'Sesión no recordada'}
           </button>
-          <a href="#" className="meta min-h-11 inline-flex items-center !text-text underline underline-offset-4">¿Olvidaste?</a>
         </div>
       </form>
     </>

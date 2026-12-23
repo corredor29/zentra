@@ -1,4 +1,6 @@
+import { SecureStorage } from '@aparajita/capacitor-secure-storage'
 import { createEmitter } from '@/shared/lib/emitter'
+import { isNative } from '@/shared/lib/platform'
 
 const KEY = 'zentra-tokens'
 
@@ -13,12 +15,23 @@ export interface StoredSession {
   /** Client-generated id sent on login + refresh-token. */
   deviceIdentifier: string
   remember: boolean
+  /** Android only: key that authenticates captured bank notifications. */
+  webhookSecretKey?: string | null
 }
 
 let cache: StoredSession | null | undefined
 
 export const sessionExpired = createEmitter<void>()
 export const sessionChanged = createEmitter<StoredSession | null>()
+
+/**
+ * The phone keeps the session encrypted with the Android Keystore, which can only be read asynchronously.
+ * Call once before rendering; afterwards `readSession` answers from memory.
+ */
+export async function loadNativeSession(): Promise<void> {
+  if (!isNative) return
+  try { cache = (await SecureStorage.get(KEY)) as unknown as StoredSession | null } catch { cache = null } // unreadable key: log in again
+}
 
 export function readSession(): StoredSession | null {
   if (cache !== undefined) return cache
@@ -30,6 +43,12 @@ export function readSession(): StoredSession | null {
 
 export function writeSession(session: StoredSession | null) {
   cache = session
+  if (isNative) {
+    const write = session ? SecureStorage.set(KEY, JSON.parse(JSON.stringify(session))) : SecureStorage.remove(KEY)
+    void Promise.resolve(write).catch(() => undefined)
+    sessionChanged.emit(session)
+    return
+  }
   window.sessionStorage.removeItem(KEY)
   window.localStorage.removeItem(KEY)
   if (session) {
@@ -46,7 +65,7 @@ export function writeSession(session: StoredSession | null) {
  */
 export function adoptNewerSession(): StoredSession | null {
   const current = readSession()
-  if (!current?.remember) return current
+  if (isNative || !current?.remember) return current
   try {
     const stored = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as StoredSession | null
     if (stored && stored.userId === current.userId && Date.parse(stored.expiresAt) > Date.parse(current.expiresAt)) writeSession(stored)
@@ -71,6 +90,7 @@ export function getDeviceIdentifier(): string {
 export type DevicePlatform = 'ANDROID_APK' | 'WEB_DESKTOP' | 'WEB_MOBILE'
 
 export function detectDevicePlatform(): DevicePlatform {
+  if (isNative) return 'ANDROID_APK'
   const ua = navigator.userAgent
   const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
   const narrow = window.matchMedia?.('(max-width: 768px)').matches ?? false

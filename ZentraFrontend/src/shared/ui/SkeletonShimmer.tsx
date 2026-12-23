@@ -63,7 +63,7 @@ export function HomeSkeleton() {
         </div>
       </div>
 
-      <p className="k-idx mt-7"><b>02</b> Mes · Bento</p>
+      <p className="k-idx mt-7"><b>02</b> Este mes</p>
       <div className="g4 mt-3">
         <Sk className="c3 r2 rad-a" style={{ minHeight: 112, borderRadius: '20px 6px 20px 20px' }} />
         <Sk className="c1 rad-b" style={{ minHeight: 52, borderRadius: '6px 20px 20px 6px' }} />
