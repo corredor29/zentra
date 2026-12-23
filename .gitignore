@@ -1,0 +1,20 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+
+# Documentos internos: describen vulnerabilidades pendientes
+PLAN_PRODUCCION.md
+
+# Salidas y archivos temporales
+*.log
+*.log.*
+*.zip
+node_modules/
+dist/
+bin/
+obj/
+zentra-front-preview.png

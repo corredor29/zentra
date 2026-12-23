@@ -1,0 +1,74 @@
+using System.Net;
+using IntegrationTests.Support;
+
+namespace IntegrationTests;
+
+[Collection(ApiCollection.Name)]
+public class AuthTests(ZentraApiFixture fixture)
+{
+    [Fact]
+    public async Task Endpoints_protegidos_rechazan_peticiones_sin_token()
+    {
+        var response = await fixture.Factory.CreateClient().GetAsync("/api/budgets/categories");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Registro_rechaza_correo_repetido_y_zona_horaria_invalida()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+
+        await user.Anonymous("/api/auth/register",
+            new { email = user.Email, password = TestUser.Password, fullName = "Otro" }, HttpStatusCode.BadRequest);
+        await user.Anonymous("/api/auth/register",
+            new { email = "zona@zentra.test", password = TestUser.Password, fullName = "Otro", timezoneId = "Marte/Olympus" }, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Login_con_clave_incorrecta_devuelve_401()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+
+        await user.Login("pc", password: "incorrecta", expected: HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Refresh_token_rota_y_no_se_puede_reutilizar()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+        var login = await user.Login("pc");
+        var request = new { accessToken = login.Text("accessToken"), refreshToken = login.Text("refreshToken"), deviceIdentifier = "pc" };
+
+        var rotated = await user.Anonymous("/api/auth/refresh-token", request);
+
+        Assert.NotEqual(request.refreshToken, rotated.Text("refreshToken"));
+        await user.Anonymous("/api/auth/refresh-token", request, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Cerrar_todas_las_sesiones_invalida_los_refresh_tokens()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+        var login = await user.Login("pc");
+
+        await user.Post("/api/auth/logout-all", expected: HttpStatusCode.NoContent);
+
+        await user.Anonymous("/api/auth/refresh-token",
+            new { accessToken = login.Text("accessToken"), refreshToken = login.Text("refreshToken"), deviceIdentifier = "pc" },
+            HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Listar_dispositivos_no_expone_secretos()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+        await user.Login("poco", "ANDROID_APK");
+
+        var devices = await user.Get("/api/auth/devices");
+
+        Assert.Equal(2, devices.GetArrayLength());
+        Assert.DoesNotContain("secret", devices.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("hash", devices.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+}

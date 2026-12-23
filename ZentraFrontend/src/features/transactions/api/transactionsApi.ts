@@ -1,0 +1,126 @@
+import { api } from '@/shared/api/http'
+import { CATALOG_PATHS, TRANSACTION_PATHS } from '@/shared/api/paths'
+import { useMocks } from '@/shared/lib/config'
+import * as mock from './mockTransactions'
+import type { CatalogAccount, PendingMobileNotificationResponse, ReconcileMobileNotificationRequest, Tx } from '../types'
+
+type Loose = Record<string, unknown>
+const s = (o: Loose, ...k: string[]) => { for (const key of k) if (o[key] != null && o[key] !== '') return String(o[key]); return undefined }
+const n = (o: Loose, ...k: string[]) => { for (const key of k) if (o[key] != null) return Number(o[key]); return 0 }
+
+/** POST /api/transactions */
+export interface CreateTransactionRequest {
+  monthlyPeriodId: string
+  financialAccountId: string
+  description: string
+  totalAmount: number
+  isInflow: boolean
+  merchantId?: string
+  categorySplits?: { categoryId: string; allocatedAmount: number }[]
+  debtInstallmentId?: string
+  savingsGoalId?: string
+  occurredAt?: string
+}
+
+/** TransactionResponse — documented name; field names beyond the create request are partly inferred. */
+export interface TransactionResponse {
+  id: string
+  monthlyPeriodId?: string
+  financialAccountId?: string
+  financialAccountName?: string | null
+  description?: string | null
+  merchantId?: string | null
+  merchantName?: string | null
+  totalAmount: number
+  isInflow: boolean
+  occurredAt?: string
+  categorySplits?: { categoryId: string; categoryName?: string | null; iconName?: string | null; allocatedAmount: number }[]
+  debtInstallmentId?: string | null
+  savingsGoalId?: string | null
+  /** Inferred: origin of the tx (manual / mobile capture / completed activity). */
+  source?: string | null
+  isReconciled?: boolean
+}
+
+/** FinancialAccountResponse — documented name; fields inferred. */
+export interface FinancialAccountResponse {
+  id: string
+  name?: string
+  accountName?: string
+  accountTypeCode?: string
+  institutionName?: string | null
+}
+
+export function toTx(o: TransactionResponse & Loose): Tx {
+  const split = o.categorySplits?.[0]
+  const categoryId = split?.categoryId ?? s(o, 'categoryId')
+  const accountId = o.financialAccountId ?? s(o, 'accountId')
+  const origin = (o.source ?? s(o, 'origin', 'sourceType') ?? (o.debtInstallmentId ? 'activity' : 'manual')).toLowerCase()
+  return {
+    id: String(o.id ?? o.transactionId ?? crypto.randomUUID()),
+    merchant: o.merchantName ?? o.description ?? undefined,
+    category: categoryId ? { id: categoryId, name: split?.categoryName ?? s(o, 'categoryName') ?? '', iconName: split?.iconName ?? undefined } : undefined,
+    account: accountId ? { id: accountId, name: o.financialAccountName ?? s(o, 'accountName') ?? '' } : undefined,
+    // Expenses render with "−"; inflows are negative here so <Money value={-amount}> shows them positive.
+    amount: Math.abs(Number(o.totalAmount ?? n(o, 'amount'))) * (o.isInflow ? -1 : 1),
+    date: o.occurredAt ?? s(o, 'transactionDate', 'createdAt') ?? new Date().toISOString(),
+    source: origin.includes('mobile') ? 'mobile' : origin.includes('activ') ? 'activity' : 'manual',
+    status: o.isReconciled === false ? 'PENDING' : 'POSTED',
+  }
+}
+
+const toAccount = (o: FinancialAccountResponse & Loose): CatalogAccount => {
+  const code = (o.accountTypeCode ?? s(o, 'kind', 'type') ?? '').toUpperCase()
+  return {
+    id: String(o.id ?? o.financialAccountId ?? ''),
+    name: o.name ?? o.accountName ?? s(o, 'displayName') ?? 'Cuenta',
+    kind: code.includes('CREDIT') ? 'CREDIT_CARD' : code.includes('CASH') ? 'CASH' : code.includes('WALLET') ? 'WALLET' : 'DEBIT',
+  }
+}
+
+export interface CreateTransactionInput {
+  monthlyPeriodId: string
+  categoryId: string
+  amount: number
+  merchant?: string
+  /** Required by API; when omitted the first non-credit account is used (QuickAdd has no picker yet). */
+  financialAccountId?: string
+}
+
+const real = {
+  list: async (periodId: string) => (await api.get<(TransactionResponse & Loose)[]>(TRANSACTION_PATHS.byPeriod(periodId))).map(toTx),
+  pending: () => api.get<PendingMobileNotificationResponse[]>(TRANSACTION_PATHS.pendingMobile),
+  reconcile: (req: ReconcileMobileNotificationRequest) => api.post<unknown>(TRANSACTION_PATHS.reconcileMobile, req),
+  dismissPending: (id: string) => api.delete<void>(TRANSACTION_PATHS.mobileNotification(id)),
+  create: async (input: CreateTransactionInput) => {
+    let financialAccountId = input.financialAccountId
+    if (!financialAccountId) {
+      const accounts = (await api.get<(FinancialAccountResponse & Loose)[]>(CATALOG_PATHS.accounts)).map(toAccount)
+      financialAccountId = (accounts.find((a) => a.kind !== 'CREDIT_CARD') ?? accounts[0])?.id
+    }
+    if (!financialAccountId) throw new Error('Necesitas una cuenta para registrar el gasto.')
+    const body: CreateTransactionRequest = {
+      monthlyPeriodId: input.monthlyPeriodId,
+      financialAccountId,
+      description: input.merchant?.trim() || 'Gasto',
+      totalAmount: input.amount,
+      isInflow: false,
+      categorySplits: [{ categoryId: input.categoryId, allocatedAmount: input.amount }],
+      occurredAt: new Date().toISOString(),
+    }
+    const res = await api.post<TransactionResponse & Loose>(TRANSACTION_PATHS.create, body)
+    return res ? toTx(res) : undefined
+  },
+  accounts: async () => (await api.get<(FinancialAccountResponse & Loose)[]>(CATALOG_PATHS.accounts)).map(toAccount),
+}
+
+const mocked: typeof real = {
+  list: () => mock.fetchMockTransactions(),
+  pending: () => mock.fetchMockPending(),
+  reconcile: (req) => mock.mockReconcilePending(req),
+  dismissPending: async () => undefined,
+  create: (input) => mock.mockCreateTransaction(input),
+  accounts: async () => mock.mockAccounts,
+}
+
+export const transactionsApi: typeof real = useMocks ? mocked : real

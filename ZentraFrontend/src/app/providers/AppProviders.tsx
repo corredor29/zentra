@@ -1,0 +1,21 @@
+import type { ReactNode } from 'react'
+import { SignalBannerProvider } from '@/shared/ui'
+import { ThemeProvider } from './ThemeProvider'
+import { AuthProvider } from './AuthProvider'
+import { RealtimeProvider } from './RealtimeProvider'
+
+export function AppProviders({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider>
+      <SignalBannerProvider>
+        <AuthProvider>
+          <RealtimeProvider>{children}</RealtimeProvider>
+        </AuthProvider>
+      </SignalBannerProvider>
+    </ThemeProvider>
+  )
+}
+
+export { useTheme } from './ThemeProvider'
+export { useAuth } from './AuthProvider'
+export { useRealtimeStatus } from './RealtimeProvider'
