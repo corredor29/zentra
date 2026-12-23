@@ -14,7 +14,8 @@ export function AppShell({ topbar, children, showFab = true }: AppShellProps) {
   const { pathname } = useLocation()
   return (
     <>
-      <div className="min-h-dvh bg-[var(--bg)] text-text" style={{ paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
+      {/* clip: anything wider than the screen makes Android zoom the page out and push the fixed nav and FAB off it. */}
+      <div className="min-h-dvh overflow-x-clip bg-[var(--bg)] text-text" style={{ paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
         <div aria-hidden className="sticky top-0 z-20 bg-bg" style={{ height: 'env(safe-area-inset-top)' }} />
         {topbar && <header className="sticky z-20 border-b border-line bg-bg/95 px-4" style={{ top: 'env(safe-area-inset-top)' }}>{topbar}</header>}
         <main

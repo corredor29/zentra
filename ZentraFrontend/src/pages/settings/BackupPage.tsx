@@ -52,7 +52,7 @@ export default function BackupPage() {
       <Sheet open={!!candidate} onClose={() => setCandidate(null)} title="¿Reemplazar tus datos?">
         {candidate && (
           <div className="px-2 pb-2">
-            <p className="text-[14px] text-muted">La copia es del {dateTime(candidate.createdAt)} y tiene {candidate.data.transactions?.length ?? 0} movimientos. Todo lo que hay ahora en Zentra se borrará y no se puede deshacer.</p>
+            <p className="text-[14px] text-muted">La copia es del {dateTime(candidate.createdAt)} y tiene {candidate.data.transactions?.length ?? 0} movimientos y {candidate.data.captures?.filter((c) => !(c as { transactionId?: string | null }).transactionId).length ?? 0} pagos por clasificar. Todo lo que hay ahora en Zentra se borrará y no se puede deshacer.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Button variant="secondary" onPress={() => setCandidate(null)}>Cancelar</Button>
               <Button variant="danger" onPress={restore}>Reemplazar</Button>

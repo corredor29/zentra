@@ -92,7 +92,8 @@ export default function TransactionsPage() {
   )
 
   const listState = state === 'ready' && filtered.length === 0 ? 'empty' : state
-  const isEmpty = listState === 'empty'
+  const isEmpty = (state === 'ready' || state === 'empty') && txs.length === 0 && pending.length === 0
+  const noMatches = state === 'ready' && txs.length > 0 && filtered.length === 0
   const isLoading = state === 'loading'
 
   if (isLoading) {
@@ -190,7 +191,7 @@ export default function TransactionsPage() {
         </EmptyPoster>
       ) : (
         <>
-          {state === 'ready' && pending.length > 0 && (
+          {(state === 'ready' || state === 'empty') && pending.length > 0 && (
             <PendingTray
               className="mt-4"
               items={pending}
@@ -199,6 +200,7 @@ export default function TransactionsPage() {
               onSeeAll={() => navigate('/transactions/pending')}
             />
           )}
+          {noMatches && <p className="mt-6 text-[14px] text-muted">Ningún movimiento coincide con el filtro.</p>}
           <TransactionList
             groups={groups}
             state={listState}

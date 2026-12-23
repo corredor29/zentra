@@ -188,19 +188,19 @@ export default function HomePage() {
             </div>
             <div className="text-right">
               <p className="d-40 num text-muted/40">$0</p>
-              <p className="meta mt-1">RestanteHoy</p>
+              <p className="meta mt-1">Restante hoy</p>
             </div>
           </div>
           <div className="g4 mt-6 in" style={i(7)}>
             <div className="cell rad-a c2 p-3">
               <p className="meta !text-mint">01</p>
               <p className="mt-2 text-[13px] font-medium leading-tight">Sobre del mes</p>
-              <p className="meta mt-1">incomes → categorías</p>
+              <p className="meta mt-1">Ingresos y categorías</p>
             </div>
             <div className="cell rad-b c2 p-3">
               <p className="meta">02</p>
               <p className="mt-2 text-[13px] font-medium leading-tight">Tope de hoy</p>
-              <p className="meta mt-1">SafeToSpendToday</p>
+              <p className="meta mt-1">Lo que puedes gastar</p>
             </div>
           </div>
           <EmptyCTA
