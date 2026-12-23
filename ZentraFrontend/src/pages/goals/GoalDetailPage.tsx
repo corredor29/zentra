@@ -1,11 +1,26 @@
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { BudgetHeader } from '@/features/budgets'
+import { BudgetHeader, budgetsApi } from '@/features/budgets'
 import { GoalCard, monthYear, useGoalDetail } from '@/features/debts-and-goals'
-import { EmptyState, ErrorState, SkeletonBlock, formatCop } from '@/shared/ui'
+import { transactionsApi } from '@/features/transactions'
+import { invalidate } from '@/shared/api/invalidation'
+import { EmptyState, ErrorState, MoneyField, Sheet, SkeletonBlock, formatCop, useSignals, useSubmit } from '@/shared/ui'
 
 export default function GoalDetailPage() {
   const { id } = useParams()
   const { state, data: g, reload } = useGoalDetail(id)
+  const { push } = useSignals()
+  const [depositing, setDepositing] = useState(false)
+  const [amount, setAmount] = useState(0)
+  const deposit = useSubmit(async () => {
+    if (!g) return
+    const period = await budgetsApi.getCurrentPeriod()
+    await transactionsApi.create({ monthlyPeriodId: period.id, amount, savingsGoalId: g.id, merchant: `Ahorro · ${g.itemName}` })
+    setDepositing(false); setAmount(0)
+    push({ kind: 'DailyLimitUpdated', tone: 'ok', title: 'Abono registrado' })
+    invalidate('transactions', 'dashboard')
+    await reload()
+  }, 'No pudimos registrar el abono.')
   return (
     <section className="pb-40">
       <BudgetHeader kick="Meta de ahorro" title={g?.itemName ?? 'Detalle de meta'} backTo="/debts" />
@@ -20,6 +35,7 @@ export default function GoalDetailPage() {
             <p className="mt-2 text-[13px] text-muted">{g.isAchieved ? 'Meta cumplida' : <>Faltan <span className="num text-text">{formatCop(g.remainingAmount)}</span></>}{g.desiredPurchaseDate && ` · ${monthYear(g.desiredPurchaseDate)}`}</p>
           </section>
           <div className="mt-6"><GoalCard goal={g} large /></div>
+          {!g.isAchieved && <button type="button" onClick={() => setDepositing(true)} className="cta press mt-3 h-14 w-full text-[16px]">Abonar</button>}
           <section className="mt-3 s1 grid grid-cols-2 gap-2 p-4">
             <div><p className="kick">Objetivo</p><p className="num mt-1 text-[16px]">{formatCop(g.totalTargetCost)}</p></div>
             <div><p className="kick">Cuenta</p><p className="mt-1 text-[14px]">{g.holdingAccountName || '—'}</p></div>
@@ -33,6 +49,13 @@ export default function GoalDetailPage() {
           )}
         </>
       )}
+      <Sheet open={depositing} onClose={() => setDepositing(false)} title="Abonar a la meta">
+        <form onSubmit={(e) => { e.preventDefault(); if (amount > 0) void deposit.submit() }} className="space-y-4 px-2 pb-2">
+          <MoneyField label="Monto" value={amount} onValue={setAmount} hint="No descuenta de tus categorías: el ahorro ya está apartado en tu presupuesto." />
+          {deposit.error && <p role="alert" className="text-[13px] text-danger">{deposit.error}</p>}
+          <button type="submit" disabled={amount <= 0 || deposit.saving} className="cta press h-14 w-full text-[16px] disabled:opacity-50">{deposit.saving ? 'Registrando…' : 'Registrar abono'}</button>
+        </form>
+      </Sheet>
     </section>
   )
 }

@@ -15,6 +15,9 @@ export class ApiError extends Error {
   }
 }
 
+/** The request never got an answer: the session and the data on screen are still valid. */
+const offlineError = () => new ApiError(0, 'Sin conexión. Revisa tu internet e intenta de nuevo.', 'NETWORK')
+
 export interface ApiFetchInit extends Omit<RequestInit, 'body'> {
   body?: unknown
   /** Skip Authorization header + refresh logic (login/refresh). */
@@ -47,7 +50,10 @@ async function toApiError(res: Response): Promise<ApiError> {
 
 let refreshing: Promise<StoredSession | null> | null = null
 
-/** POST refresh-token once (deduped across concurrent 401s). */
+/**
+ * POST refresh-token once (deduped across concurrent 401s).
+ * Resolves null only when the API rejects the token; throws when it could not be reached.
+ */
 export function refreshSession(): Promise<StoredSession | null> {
   if (refreshing) return refreshing
   const previousToken = readSession()?.accessToken
@@ -65,15 +71,14 @@ export function refreshSession(): Promise<StoredSession | null> {
           refreshToken: current.refreshToken,
           deviceIdentifier: current.deviceIdentifier ?? getDeviceIdentifier(),
         }),
-      })
-      if (!res.ok) return null
+      }).catch(() => { throw offlineError() })
+      if (res.status === 400 || res.status === 401) return null
+      if (!res.ok) throw await toApiError(res)
       const t = (await res.json()) as Partial<StoredSession>
       // Response = AuthTokensResponse; keep remember + deviceIdentifier from the current session.
       const next: StoredSession = { ...current, ...t, deviceIdentifier: current.deviceIdentifier, remember: current.remember } as StoredSession
       writeSession(next)
       return next
-    } catch {
-      return null
     } finally {
       refreshing = null
     }
@@ -93,7 +98,7 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
       headers: h,
       credentials: 'omit',
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-    })
+    }).catch(() => { throw offlineError() })
   }
 
   let res = await doFetch(anonymous ? null : readSession()?.accessToken)

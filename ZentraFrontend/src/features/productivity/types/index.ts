@@ -41,6 +41,18 @@ export interface WeeklyPlannerBoardResponse {
   backlogActivities: ActivityItemResponse[]
 }
 
+/** Mirrors CreateActivityRequest (subset used by UI). */
+export interface CreateActivityInput {
+  title: string
+  estimatedDurationMinutes: number
+  /** Omit both for the backlog. */
+  weekMondayDate?: string
+  dayOfWeek?: number
+  /** Omit both when the activity costs nothing. */
+  reservedAmount?: number
+  budgetCategoryId?: string
+}
+
 /** Mirrors CompleteActivityRequest. */
 export interface CompleteActivityRequest {
   activityId: string

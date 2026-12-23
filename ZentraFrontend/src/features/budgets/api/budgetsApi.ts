@@ -1,5 +1,7 @@
-import { api } from '@/shared/api/http'
-import { BUDGET_PATHS, CATALOG_PATHS } from '@/shared/api/paths'
+import { ApiError, api } from '@/shared/api/http'
+import { ensureDefaultAccountId } from '@/shared/api/accounts'
+import { BUDGET_PATHS } from '@/shared/api/paths'
+import { sessionChanged } from '@/shared/api/tokenStore'
 import { useMocks } from '@/shared/lib/config'
 import * as mock from './mockDashboard'
 import type {
@@ -90,6 +92,8 @@ const toCategory = (o: Loose) => ({
 
 // ---- Real HTTP -----------------------------------------------------------------------------
 let periodPromise: Promise<MonthlyPeriod> | null = null
+// The cached period belongs to one user.
+sessionChanged.on((s) => { if (!s) periodPromise = null })
 
 const real = {
   /** Opens (or gets) the current month; response is MonthlyPeriodDashboardResponse (200/201). */
@@ -103,44 +107,31 @@ const real = {
   getCurrentPeriod(): Promise<MonthlyPeriod> {
     periodPromise ??= real.openOrGetDashboard().then(periodFromDashboard)
       .catch((e) => { periodPromise = null; throw e })
-    return periodPromise
+    return periodPromise.then((p) => {
+      const now = currentYearMonth()
+      if (p.year === now.year && p.month === now.month) return p
+      periodPromise = null // the app stayed open past the end of the month
+      return real.openOrGetDashboard().then(periodFromDashboard)
+    })
   },
   async getDashboard(): Promise<MonthlyPeriodDashboardResponse> {
     const { year, month } = currentYearMonth()
-    return api.get<MonthlyPeriodDashboardResponse>(BUDGET_PATHS.dashboard(year, month))
+    const load = () => api.get<MonthlyPeriodDashboardResponse>(BUDGET_PATHS.dashboard(year, month))
+    try { return await load() } catch (e) {
+      // New user, or first visit of the month: the period does not exist until someone opens it.
+      if (!(e instanceof ApiError) || e.status !== 404) throw e
+      await real.getCurrentPeriod()
+      return load()
+    }
   },
   async getIncomes(): Promise<IncomeItem[]> {
     const p = await real.getCurrentPeriod()
     return (await api.get<(PeriodIncomeSourceResponse & Loose)[]>(BUDGET_PATHS.incomes(p.id))).map((o) => toIncome(o, p))
   },
-  /**
-   * `targetAccountId` is required by the API. The income form doesn't collect it yet, so when omitted
-   * we use the first non-credit-card account from catalogs. TODO: add account picker to the form.
-   */
+  /** The form has no account picker: falls back to the default account. */
   async addIncome(input: Omit<IncomeItem, 'id'> & { targetAccountId?: string }): Promise<IncomeItem> {
     const p = await real.getCurrentPeriod()
-    let targetAccountId = input.targetAccountId
-    if (!targetAccountId) {
-      const accounts = await api.get<Loose[]>(CATALOG_PATHS.accounts)
-      const pick = accounts.find((a) => !String(a.accountTypeCode ?? '').toUpperCase().includes('CREDIT')) ?? accounts[0]
-      targetAccountId = pick ? String(pick.id ?? pick.financialAccountId) : undefined
-      if (!targetAccountId) {
-        // New users have no accounts yet ? create a default cash account so the income can be saved.
-        const [types, institutions] = await Promise.all([
-          api.get<Loose[]>(CATALOG_PATHS.accountTypes),
-          api.get<Loose[]>(CATALOG_PATHS.institutions),
-        ])
-        const type = types.find((t) => t.code === 'CASH') ?? types.find((t) => !String(t.code ?? '').includes('CREDIT'))
-        const inst = institutions.find((i) => /efectivo/i.test(String(i.name ?? ''))) ?? institutions[0]
-        if (type && inst) {
-          const created = await api.post<Loose>(CATALOG_PATHS.accounts, {
-            accountTypeId: type.id, institutionId: inst.id, name: 'Efectivo', initialBalance: 0,
-          })
-          targetAccountId = created ? String(created.id ?? created.financialAccountId ?? '') || undefined : undefined
-        }
-      }
-    }
-    if (!targetAccountId) throw new Error('Necesitas una cuenta para registrar el ingreso.')
+    const targetAccountId = input.targetAccountId ?? await ensureDefaultAccountId()
     const body: CreatePeriodIncomeRequest = {
       monthlyPeriodId: p.id, targetAccountId, sourceName: input.source, expectedAmount: input.amount,
       expectedDay: Number(input.date.slice(8, 10)) || 1,
@@ -148,6 +139,7 @@ const real = {
     const res = await api.post<PeriodIncomeSourceResponse & Loose>(BUDGET_PATHS.createIncome, body)
     return res ? toIncome(res, p) : { ...input, id: `tmp_${Date.now()}` }
   },
+  confirmIncome: (incomeId: string) => api.patch<void>(BUDGET_PATHS.confirmIncome(incomeId)),
   async getSnapshots(): Promise<DailySnapshot[]> {
     const p = await real.getCurrentPeriod()
     return (await api.get<(DailySafeToSpendResponse & Loose)[]>(BUDGET_PATHS.dailySnapshots(p.id))).map(toSnapshot)
@@ -195,6 +187,7 @@ const real = {
     const p = await real.getCurrentPeriod()
     const body: BudgetReallocationRequest = {
       monthlyPeriodId: p.id, fromCategoryBudgetId: input.fromId, toCategoryBudgetId: input.toId, movedAmount: input.movedAmount,
+      reason: 'Cubrir sobregiro',
     }
     return api.post<BudgetReallocationResponse>(BUDGET_PATHS.reallocations, body)
   },
@@ -208,6 +201,7 @@ const mocked = {
   getDashboard: () => mock.fetchMockDashboard(),
   getIncomes: () => mock.fetchMockIncomes(),
   addIncome: ({ targetAccountId: _t, ...input }: Omit<IncomeItem, 'id'> & { targetAccountId?: string }) => mock.mockAddIncome(input),
+  confirmIncome: async () => undefined,
   getSnapshots: () => mock.fetchMockSnapshots(),
   getCategory: (id: string) => mock.fetchMockCategory(id),
   listCategories: async () => (await mock.fetchMockDashboard()).categoryBudgets.map((c) => ({

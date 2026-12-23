@@ -12,6 +12,8 @@ namespace Application.Services.Identity
 {
     public class UserService : IUserService
     {
+        private const int MinPasswordLength = 8;
+
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPasswordHasher _passwordHasher;
         private readonly IJwtTokenGenerator _jwtTokenGenerator;
@@ -42,6 +44,9 @@ namespace Application.Services.Identity
             if (!TimeZoneInfo.TryFindSystemTimeZoneById(request.TimezoneId, out _))
                 throw new ArgumentException($"La zona horaria '{request.TimezoneId}' no es válida.");
 
+            if (request.Password.Length < MinPasswordLength)
+                throw new ArgumentException($"La contraseña debe tener al menos {MinPasswordLength} caracteres.");
+
             var hashedPassword = _passwordHasher.HashPassword(request.Password);
 
             var user = new User(
@@ -57,9 +62,9 @@ namespace Application.Services.Identity
 
             var (device, webhookSecret) = await _userDeviceService.RegisterOrUpdateDeviceAsync(
                 user.Id,
-                "Dispositivo Inicial",
-                "WEB_DESKTOP",
-                $"INIT-{user.Id}"
+                request.DeviceName,
+                request.DevicePlatform,
+                request.DeviceIdentifier ?? $"INIT-{user.Id}"
             );
 
             return await IssueTokensAsync(user, device.Id, webhookSecret);

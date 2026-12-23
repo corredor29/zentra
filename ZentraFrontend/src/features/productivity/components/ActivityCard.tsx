@@ -7,14 +7,14 @@ export interface ActivityCardProps {
   className?: string
 }
 
-/** v2.2 s2 card; tap opens complete dialog. Completed = opacity-60 + line-through. */
+/** v2.2 s2 card; tap opens the activity actions. Completed = opacity-60 + line-through. */
 export function ActivityCard({ activity, onComplete, className }: ActivityCardProps) {
   const done = activity.isCompleted
   const amount = activity.reservedAmount ?? 0
   return (
     <button
       type="button"
-      aria-label={done ? `${activity.title} · completada` : `Completar ${activity.title}`}
+      aria-label={done ? `${activity.title} · completada` : `Abrir ${activity.title}`}
       disabled={done || !onComplete}
       onClick={() => onComplete?.(activity)}
       className={cn('press s2 block w-full p-3 text-left', done && 'opacity-60', className)}

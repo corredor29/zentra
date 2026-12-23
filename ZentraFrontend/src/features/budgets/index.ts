@@ -5,6 +5,7 @@ export { CategorySemaphore, type CategorySemaphoreProps, type CategorySemaphoreI
 export { FreeCashflowMeter, type FreeCashflowMeterProps } from './components/FreeCashflowMeter'
 export { ReassignBudgetSheet, type ReassignBudgetSheetProps } from './components/ReassignBudgetSheet'
 export { mockReassignBudget, resetMockDashboard, InsufficientFundsError } from './api/mockDashboard'
+export { useOverdraft } from './hooks/useOverdraft'
 export { useDashboard } from './hooks/useDashboard'
 export { isBlocked, blockedCategoryIds, toReassignTarget, toReassignSources } from './lib/reassign'
 export { PeriodHeader, type PeriodHeaderProps } from './components/PeriodHeader'

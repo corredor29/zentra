@@ -11,7 +11,7 @@ export interface BacklogListProps {
 /** v2.2: s1 card with divided rows. */
 export function BacklogList({ items, onSchedule, limit, className }: BacklogListProps) {
   const shown = limit ? items.slice(0, limit) : items
-  if (items.length === 0) return <div className={cn('s1 px-4 py-6 text-center text-[13px] text-muted', className)}>Arrastra pendientes a tu semana</div>
+  if (items.length === 0) return <div className={cn('s1 px-4 py-6 text-center text-[13px] text-muted', className)}>No tienes pendientes</div>
   return (
     <ul className={cn('s1 divide-y divide-[var(--line)] overflow-hidden', className)}>
       {shown.map((a) => (

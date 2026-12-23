@@ -4,10 +4,9 @@ import { ChevronRightIcon } from '@/shared/ui'
 
 const cards = [
   { to: '/simulator/purchase', kick: 'Contado vs cuotas', title: '¿Lo compro a cuotas?', body: 'Compara contado y financiado, y mira si tu deuda sigue sana.', cls: 's2 edge' },
-  { to: '/simulator/payoff', kick: 'Bola de nieve / avalancha', title: '¿Cuándo quedo libre de deudas?', body: 'Elige estrategia y mira fecha e intereses totales.', cls: 's1' },
 ]
 
-/** Hub: the full mock lives at /simulator/purchase; payoff is a focused deep-link reusing PayoffStrategyToggle. */
+/** Hub. Payoff (snowball/avalanche) stays out until the API supports it. */
 export default function SimulatorPage() {
   return (
     <section className="pb-40">

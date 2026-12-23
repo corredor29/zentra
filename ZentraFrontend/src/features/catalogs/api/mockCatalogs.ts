@@ -1,10 +1,10 @@
-import type { AccountType, CatalogsAccount, CategoryGroup, Institution, Merchant } from '../types'
+import type { CreateAccountInput, AccountType, CatalogsAccount, CategoryGroup, Institution, Merchant } from '../types'
 
 // Aligned with transactions mocks (same ids). No global "Varios" category on purpose.
 export const mockInstitutions: Institution[] = [{ id: 'inst_nequi', name: 'Nequi' }, { id: 'inst_bancolombia', name: 'Bancolombia' }]
 export const mockAccountTypes: AccountType[] = [
-  { code: 'CASH', name: 'Efectivo', kind: 'CASH' }, { code: 'DEBIT', name: 'Débito', kind: 'DEBIT' },
-  { code: 'CREDIT_CARD', name: 'Crédito', kind: 'CREDIT_CARD' }, { code: 'WALLET', name: 'Billetera', kind: 'WALLET' },
+  { id: 'CASH', code: 'CASH', name: 'Efectivo', kind: 'CASH' }, { id: 'DEBIT', code: 'DEBIT', name: 'Débito', kind: 'DEBIT' },
+  { id: 'CREDIT_CARD', code: 'CREDIT_CARD', name: 'Crédito', kind: 'CREDIT_CARD' }, { id: 'WALLET', code: 'WALLET', name: 'Billetera', kind: 'WALLET' },
 ]
 export const mockCatalogAccounts: CatalogsAccount[] = [
   { id: 'acc_nequi', name: 'Nequi', kind: 'WALLET', accountTypeCode: 'WALLET', institutionId: 'inst_nequi', institutionName: 'Nequi' },
@@ -33,6 +33,7 @@ export const mockMerchants: Merchant[] = [
 
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 200))
 export const mockCatalogsApi = {
+  createAccount: async (_input: CreateAccountInput): Promise<unknown> => undefined,
   listAccounts: () => wait(mockCatalogAccounts), listAccountTypes: () => wait(mockAccountTypes),
   listInstitutions: () => wait(mockInstitutions), listCategoryGroups: () => wait(mockCategoryGroups), listMerchants: () => wait(mockMerchants),
 }

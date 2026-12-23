@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { formatCop } from '@/shared/ui'
-import { resolveStatus, shortDate, statusPill } from '../lib'
+import { DEBT_TYPE_LABEL, resolveStatus, shortDate, statusPill } from '../lib'
 import type { DebtSummary } from '../types'
 
 export interface DebtListProps { debts: DebtSummary[]; onSelect?: (id: string) => void; style?: CSSProperties }
@@ -18,7 +18,7 @@ export function DebtList({ debts, onSelect, style }: DebtListProps) {
         return (
           <li key={d.id}>
             <button type="button" onClick={() => onSelect?.(d.id)} className="press block w-full px-4 py-4 text-left">
-              <div className="flex justify-between gap-2"><div className="min-w-0"><span className="mono text-[11px] text-muted">{d.debtTypeCode}</span><p className="truncate text-[15px] font-medium">{d.creditorName}</p></div><span className={`pill ${pill.cls}`}><i />{pill.label}</span></div>
+              <div className="flex justify-between gap-2"><div className="min-w-0"><span className="mono text-[11px] text-muted">{DEBT_TYPE_LABEL[d.debtTypeCode]}</span><p className="truncate text-[15px] font-medium">{d.creditorName}</p></div><span className={`pill ${pill.cls}`}><i />{pill.label}</span></div>
               <div className="mt-3 flex justify-between text-[12px] text-muted">
                 <span>Cuota <span className="num text-text">{d.paidInstallmentsCount}/{total || '—'}</span>{d.nextInstallmentAmount != null && <> · {formatCop(d.nextInstallmentAmount)}</>}</span>
                 {d.nextDueDate && <span className={over ? 'text-danger' : undefined}>{over ? 'venció' : 'vence'} {shortDate(d.nextDueDate)}</span>}

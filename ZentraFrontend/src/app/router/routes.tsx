@@ -3,6 +3,7 @@ import { AppShell } from '@/shared/ui'
 import { RedirectIfAuthenticated, RequireAuth } from './RequireAuth'
 import HomePage from '@/pages/home/HomePage'
 import LoginPage from '@/pages/auth/LoginPage'
+import RegisterPage from '@/pages/auth/RegisterPage'
 import DevicesPage from '@/pages/auth/DevicesPage'
 import BudgetPage from '@/pages/budget/BudgetPage'
 import BudgetSetupPage from '@/pages/budget/BudgetSetupPage'
@@ -19,12 +20,12 @@ import SnapshotsPage from '@/pages/budget/SnapshotsPage'
 import DebtDetailPage from '@/pages/debts/DebtDetailPage'
 import GoalDetailPage from '@/pages/goals/GoalDetailPage'
 import PurchaseSimulatorPage from '@/pages/simulator/PurchaseSimulatorPage'
-import PayoffSimulatorPage from '@/pages/simulator/PayoffSimulatorPage'
 import BacklogPage from '@/pages/week/BacklogPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <RedirectIfAuthenticated><LoginPage /></RedirectIfAuthenticated> },
+  { path: '/register', element: <RedirectIfAuthenticated><RegisterPage /></RedirectIfAuthenticated> },
   {
     element: <RequireAuth><AppShell /></RequireAuth>,
     children: [
@@ -44,7 +45,6 @@ export const router = createBrowserRouter([
       { path: 'goals/:id', element: <GoalDetailPage /> },
       { path: 'simulator', element: <SimulatorPage /> },
       { path: 'simulator/purchase', element: <PurchaseSimulatorPage /> },
-      { path: 'simulator/payoff', element: <PayoffSimulatorPage /> },
       { path: 'catalogs', element: <CatalogsPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'auth/devices', element: <DevicesPage /> },

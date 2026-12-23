@@ -27,6 +27,31 @@ public class AuthTests(ZentraApiFixture fixture)
     }
 
     [Fact]
+    public async Task Registro_deja_vinculado_el_equipo_desde_el_que_se_crea_la_cuenta()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+
+        var tokens = await user.Anonymous("/api/auth/register", new
+        {
+            email = $"{Guid.NewGuid():N}@zentra.test", password = TestUser.Password, fullName = "Ana",
+            deviceName = "POCO", devicePlatform = "ANDROID_APK", deviceIdentifier = "poco"
+        });
+
+        Assert.NotEmpty(tokens.Text("webhookSecretKey"));
+        var device = Assert.Single((await user.GetAs(tokens.Text("accessToken"), "/api/auth/devices", HttpStatusCode.OK)).EnumerateArray());
+        Assert.Equal("poco", device.Text("deviceIdentifier"));
+    }
+
+    [Fact]
+    public async Task Registro_rechaza_contrasenas_cortas()
+    {
+        var user = await TestUser.RegisterAsync(fixture);
+
+        await user.Anonymous("/api/auth/register",
+            new { email = "corta@zentra.test", password = "1234567", fullName = "Ana" }, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Login_con_clave_incorrecta_devuelve_401()
     {
         var user = await TestUser.RegisterAsync(fixture);

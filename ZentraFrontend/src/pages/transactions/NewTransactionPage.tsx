@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { invalidate } from '@/shared/api/invalidation'
 import { useMocks } from '@/shared/lib/config'
-import { BudgetHeader, ReassignBudgetSheet, blockedCategoryIds, budgetsApi, mockRegisterSpend, toReassignSources, toReassignTarget, useDashboard } from '@/features/budgets'
+import { BudgetHeader, ReassignBudgetSheet, blockedCategoryIds, budgetsApi, mockRegisterSpend, toReassignSources, toReassignTarget, useDashboard, useOverdraft } from '@/features/budgets'
 import { QuickAddForm, transactionsApi, type QuickAddValues } from '@/features/transactions'
 import { SkeletonBlock, useSignals } from '@/shared/ui'
 
@@ -19,7 +19,10 @@ export default function NewTransactionPage() {
   const blocked = blockedCategoryIds(items)
   const targetCategory = items.find((c) => c.categoryId === reassignCategoryId)
   const target = targetCategory ? toReassignTarget(targetCategory) : null
-  const sources = target ? toReassignSources(items, target.id) : []
+  // Stable reference: the sheet resets the typed amount when its sources change.
+  const sources = useMemo(() => (reassignCategoryId ? toReassignSources(items, items.find((c) => c.categoryId === reassignCategoryId)?.categoryBudgetId ?? '') : []), [items, reassignCategoryId])
+
+  const overdraft = useOverdraft()
 
   const handleSave = async (values: QuickAddValues) => {
     setSaving(true)
@@ -30,6 +33,7 @@ export default function NewTransactionPage() {
       invalidate('transactions', 'dashboard')
     } catch (e) {
       setSaving(false)
+      if (overdraft.handle(e, () => void handleSave(values))) return
       push({ kind: 'DailyLimitUpdated', tone: 'danger', title: 'No pudimos registrar el gasto', body: e instanceof Error ? e.message : undefined })
       return
     }
@@ -47,6 +51,7 @@ export default function NewTransactionPage() {
         <QuickAddForm categories={categories} blockedCategoryIds={blocked} onSave={handleSave} onReassign={setReassignCategoryId} saving={saving} />
       )}
       <ReassignBudgetSheet open={!!target} target={target} sources={sources} onConfirm={reassign} onClose={() => setReassignCategoryId(null)} />
+      {overdraft.sheet}
     </section>
   )
 }

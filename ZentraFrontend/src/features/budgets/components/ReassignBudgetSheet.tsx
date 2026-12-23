@@ -84,11 +84,11 @@ export function ReassignBudgetSheet({ open, target, sources, onConfirm, onClose,
       >
         <div className="mx-auto h-1 w-9 rounded-full bg-[var(--line2)]" aria-hidden />
         <div className="mt-4 flex items-start justify-between gap-3">
-          <p className="kick">{target.name} · llegaste al 100%</p>
+          <p className="kick">{target.name} · sin saldo suficiente</p>
           <button type="button" onClick={onClose} className="-mt-3 -mr-2 min-h-11 px-2 text-[13px] text-muted">Ahora no</button>
         </div>
         <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-text">Reasignar desde otra categoría</h2>
-        <p className="mt-1 text-[13px] text-muted">Nuevos gastos en {target.name} quedan bloqueados en la app hasta reasignar. Mismo período.</p>
+        <p className="mt-1 text-[13px] text-muted">Mueve saldo a {target.name} para poder registrar el gasto. Mismo período.</p>
 
         {sources.length === 0 ? (
           <p className="mt-4 rounded-[16px] bg-[var(--warn-soft)] px-4 py-3 text-[13px] text-warn">No hay categorías con saldo disponible este mes.</p>

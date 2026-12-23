@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BudgetHeader, ReassignBudgetSheet, blockedCategoryIds, toReassignSources, toReassignTarget, useDashboard } from '@/features/budgets'
+import { BudgetHeader, ReassignBudgetSheet, blockedCategoryIds, toReassignSources, toReassignTarget, useDashboard, useOverdraft } from '@/features/budgets'
 import { AssignCategorySheet, PendingTray, useAccounts, useTransactions } from '@/features/transactions'
 import { EmptyState, SkeletonBlock, formatCop, useSignals } from '@/shared/ui'
 import { TransactionsTabs } from './TransactionsPage'
@@ -19,6 +19,7 @@ export default function PendingTransactionsPage() {
   }, [params, pending, setParams])
 
   const accounts = useAccounts()
+  const overdraft = useOverdraft()
   const items = dashboard.data?.categoryBudgets ?? []
   // No global "Varios": categories come from the period's category budgets.
   const categories = items.map((c) => ({ id: c.categoryId, name: c.categoryName, iconName: c.iconName }))
@@ -50,14 +51,21 @@ export default function PendingTransactionsPage() {
         blockedCategoryIds={blocked}
         onReassign={(id) => { setAssignId(null); setReassignId(id) }}
         onAssign={async (input) => {
-          await reconcile({
-            notificationLogId: input.txId, financialAccountId: input.accountId,
-            categoryId: input.categoryId, merchant: input.merchant, saveCategoryAsDefaultForMerchant: input.saveCategoryAsDefaultForMerchant,
-          })
-          push({ kind: 'MobilePaymentCaptured', tone: 'ok', title: 'Categoría asignada' })
+          const assign = async () => {
+            await reconcile({
+              notificationLogId: input.txId, financialAccountId: input.accountId,
+              categoryId: input.categoryId, merchant: input.merchant, saveCategoryAsDefaultForMerchant: input.saveCategoryAsDefaultForMerchant,
+            })
+            push({ kind: 'MobilePaymentCaptured', tone: 'ok', title: 'Categoría asignada' })
+          }
+          try { await assign() } catch (e) {
+            const retry = () => void assign().catch(() => push({ kind: 'MobilePaymentCaptured', tone: 'danger', title: 'No pudimos asignar la categoría' }))
+            if (!overdraft.handle(e, retry)) throw e
+          }
         }}
         onClose={() => setAssignId(null)}
       />
+      {overdraft.sheet}
       <ReassignBudgetSheet
         open={!!target} target={target} sources={target ? toReassignSources(items, target.id) : []}
         onConfirm={dashboard.reassign} onClose={() => setReassignId(null)}

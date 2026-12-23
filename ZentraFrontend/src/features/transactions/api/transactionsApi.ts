@@ -1,3 +1,4 @@
+import { ensureDefaultAccountId } from '@/shared/api/accounts'
 import { api } from '@/shared/api/http'
 import { CATALOG_PATHS, TRANSACTION_PATHS } from '@/shared/api/paths'
 import { useMocks } from '@/shared/lib/config'
@@ -80,7 +81,10 @@ const toAccount = (o: FinancialAccountResponse & Loose): CatalogAccount => {
 
 export interface CreateTransactionInput {
   monthlyPeriodId: string
-  categoryId: string
+  /** Omit when paying an installment or saving for a goal: those have their own line in the budget. */
+  categoryId?: string
+  debtInstallmentId?: string
+  savingsGoalId?: string
   amount: number
   merchant?: string
   /** Required by API; when omitted the first non-credit account is used (QuickAdd has no picker yet). */
@@ -93,19 +97,16 @@ const real = {
   reconcile: (req: ReconcileMobileNotificationRequest) => api.post<unknown>(TRANSACTION_PATHS.reconcileMobile, req),
   dismissPending: (id: string) => api.delete<void>(TRANSACTION_PATHS.mobileNotification(id)),
   create: async (input: CreateTransactionInput) => {
-    let financialAccountId = input.financialAccountId
-    if (!financialAccountId) {
-      const accounts = (await api.get<(FinancialAccountResponse & Loose)[]>(CATALOG_PATHS.accounts)).map(toAccount)
-      financialAccountId = (accounts.find((a) => a.kind !== 'CREDIT_CARD') ?? accounts[0])?.id
-    }
-    if (!financialAccountId) throw new Error('Necesitas una cuenta para registrar el gasto.')
+    const financialAccountId = input.financialAccountId ?? await ensureDefaultAccountId()
     const body: CreateTransactionRequest = {
       monthlyPeriodId: input.monthlyPeriodId,
       financialAccountId,
       description: input.merchant?.trim() || 'Gasto',
       totalAmount: input.amount,
       isInflow: false,
-      categorySplits: [{ categoryId: input.categoryId, allocatedAmount: input.amount }],
+      categorySplits: input.categoryId ? [{ categoryId: input.categoryId, allocatedAmount: input.amount }] : undefined,
+      debtInstallmentId: input.debtInstallmentId,
+      savingsGoalId: input.savingsGoalId,
       occurredAt: new Date().toISOString(),
     }
     const res = await api.post<TransactionResponse & Loose>(TRANSACTION_PATHS.create, body)
@@ -119,7 +120,7 @@ const mocked: typeof real = {
   pending: () => mock.fetchMockPending(),
   reconcile: (req) => mock.mockReconcilePending(req),
   dismissPending: async () => undefined,
-  create: (input) => mock.mockCreateTransaction(input),
+  create: (input) => mock.mockCreateTransaction({ ...input, categoryId: input.categoryId ?? '' }),
   accounts: async () => mock.mockAccounts,
 }
 

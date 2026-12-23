@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Pressable } from './Pressable'
 import { cn } from './cn'
 import { CloseIcon } from './icons'
@@ -19,24 +19,27 @@ export interface SignalBannerProps {
 }
 
 const tones: Record<SignalTone, string> = {
-  info: 'bg-info-soft text-info',
-  ok: 'bg-ok-soft text-ok',
-  warn: 'bg-warn-soft text-warn',
-  danger: 'bg-danger-soft text-danger',
+  info: 'text-info',
+  ok: 'text-ok',
+  warn: 'text-warn',
+  danger: 'text-danger',
 }
 
 export function SignalBanner({ kind, tone = 'info', title, body, action, onDismiss, autoHideMs = 6000, icon, className }: SignalBannerProps) {
+  // The host passes a new callback on every render: depending on it would restart the countdown each time.
+  const dismissRef = useRef(onDismiss)
+  useEffect(() => { dismissRef.current = onDismiss })
   useEffect(() => {
-    if (!onDismiss || !autoHideMs) return
-    const t = window.setTimeout(onDismiss, autoHideMs)
+    if (!autoHideMs) return
+    const t = window.setTimeout(() => dismissRef.current?.(), autoHideMs)
     return () => window.clearTimeout(t)
-  }, [onDismiss, autoHideMs])
+  }, [autoHideMs])
 
   return (
     <div
       role={tone === 'danger' || tone === 'warn' ? 'alert' : 'status'}
       data-kind={kind}
-      className={cn('flex items-start gap-2 rounded-md border border-line p-3 shadow-[var(--shadow-1)]', tones[tone], className)}
+      className={cn('flex items-start gap-2 rounded-md border border-line bg-s2 p-3 shadow-[var(--shadow-1)]', tones[tone], className)}
     >
       {icon && <span aria-hidden className="mt-0.5">{icon}</span>}
       <div className="min-w-0 flex-1">

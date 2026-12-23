@@ -62,6 +62,7 @@ export interface BudgetReallocationRequest {
   fromCategoryBudgetId: string
   toCategoryBudgetId: string
   movedAmount: number
+  reason: string
 }
 
 export interface BudgetReallocationResponse {

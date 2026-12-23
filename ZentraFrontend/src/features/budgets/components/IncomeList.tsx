@@ -1,13 +1,13 @@
 import { SkeletonBlock, cn } from '@/shared/ui'
 import type { IncomeItem } from '../types'
 
-export interface IncomeListProps { incomes: IncomeItem[]; onAdd?: () => void; loading?: boolean; className?: string }
+export interface IncomeListProps { incomes: IncomeItem[]; onAdd?: () => void; onConfirm?: (incomeId: string) => void; loading?: boolean; className?: string }
 
 const nf = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })
 const short = (iso: string) => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short' }).format(new Date(`${iso}T12:00:00`)).replace('.', '')
 
 /** v2.2 list: `.s1.divide` rows, mono meta date, status pill. */
-export function IncomeList({ incomes, onAdd, loading, className }: IncomeListProps) {
+export function IncomeList({ incomes, onAdd, onConfirm, loading, className }: IncomeListProps) {
   return (
     <div className={className}>
       <div className="mb-2 flex items-center justify-between">
@@ -28,7 +28,9 @@ export function IncomeList({ incomes, onAdd, loading, className }: IncomeListPro
               </div>
               <div className="flex flex-col items-end gap-1">
                 <span className="num text-[15px] font-medium text-text">$ {nf.format(i.amount)}</span>
-                <span className={cn('pill', i.received ? 'p-ok' : 'p-mute')}><i />{i.received ? 'Recibido' : 'Esperado'}</span>
+                {i.received || !onConfirm
+                  ? <span className={cn('pill', i.received ? 'p-ok' : 'p-mute')}><i />{i.received ? 'Recibido' : 'Esperado'}</span>
+                  : <button type="button" onClick={() => onConfirm(i.id)} aria-label={`Marcar ${i.source} como recibido`} className="press -mb-2 min-h-11 text-[13px] font-medium text-mint">Marcar recibido</button>}
               </div>
             </li>
           ))}

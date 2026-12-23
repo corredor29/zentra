@@ -3,7 +3,7 @@ import { AUTH_PATHS } from '@/shared/api/paths'
 import { readSession } from '@/shared/api/tokenStore'
 import { useMocks } from '@/shared/lib/config'
 import { initialMockDevices } from '../mocks/mockDevices'
-import type { AuthDevice, AuthDevicePlatform, AuthTokensResponse, LoginRequest, NotificationType, RealtimeNotificationResponse } from '../types'
+import type { AuthDevice, AuthDevicePlatform, AuthTokensResponse, LoginRequest, NotificationType, RegisterRequest, RealtimeNotificationResponse } from '../types'
 
 type Loose = Record<string, unknown>
 const s = (o: Loose, ...k: string[]) => { for (const key of k) if (o[key] != null && o[key] !== '') return String(o[key]); return undefined }
@@ -62,6 +62,8 @@ export function toRealtimeNotification(o: Loose): RealtimeNotificationResponse {
 
 export const authApi = {
   login: (body: LoginRequest) => api.post<AuthTokensResponse>(AUTH_PATHS.login, body, { anonymous: true }),
+  /** Registers the user and this device; returns an open session like login. */
+  register: (body: RegisterRequest) => api.post<AuthTokensResponse>(AUTH_PATHS.register, body, { anonymous: true }),
   /** 204. Revokes every device of the user. */
   logoutAll: () => api.post<void>(AUTH_PATHS.logoutAll),
   /** Revokes a single device session (preferred on logout). */

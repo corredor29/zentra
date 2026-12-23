@@ -1,8 +1,8 @@
 import { api } from '@/shared/api/http'
-import { CATALOG_PATHS } from '@/shared/api/paths'
+import { BUDGET_PATHS, CATALOG_PATHS } from '@/shared/api/paths'
 import { useMocks } from '@/shared/lib/config'
 import { mockCatalogsApi } from './mockCatalogs'
-import type { AccountKind, AccountType, CatalogsAccount, CatalogsCategory, CategoryGroup, Institution, Merchant } from '../types'
+import type { AccountKind, AccountType, CatalogsAccount, CatalogsCategory, CategoryGroup, CreateAccountInput, Institution, Merchant } from '../types'
 
 // TODO(swagger): institutions / category-groups / merchants / account-types shapes are assumed. Normalizers accept camelCase or PascalCase.
 type Loose = Record<string, unknown>
@@ -20,7 +20,7 @@ const toAccount = (o: Loose): CatalogsAccount => {
   return { id: s(o, 'id', 'financialAccountId') ?? '', name: s(o, 'name', 'accountName', 'displayName') ?? 'Cuenta', kind: toKind(code), accountTypeCode: code,
     institutionId: s(o, 'institutionId'), institutionName: s(o, 'institutionName') }
 }
-const toType = (o: Loose): AccountType => { const code = s(o, 'code', 'accountTypeCode', 'id') ?? ''; return { code, name: s(o, 'name', 'displayName') ?? code, kind: toKind(code) } }
+const toType = (o: Loose): AccountType => { const code = s(o, 'code', 'accountTypeCode', 'id') ?? ''; return { id: s(o, 'id') ?? '', code, name: s(o, 'name', 'displayName') ?? code, kind: toKind(code) } }
 const toInstitution = (o: Loose): Institution => ({ id: s(o, 'id', 'institutionId') ?? '', name: s(o, 'name', 'institutionName') ?? '' })
 const toCategory = (o: Loose, groupId?: string): CatalogsCategory => ({ id: s(o, 'id', 'categoryId') ?? '', name: s(o, 'name', 'categoryName') ?? '',
   iconName: s(o, 'iconName', 'icon'), colorHex: s(o, 'colorHex', 'color'), groupId: s(o, 'groupId', 'categoryGroupId') ?? groupId })
@@ -30,10 +30,17 @@ const toMerchant = (o: Loose): Merchant => ({ id: s(o, 'id', 'merchantId') ?? ''
   defaultCategoryId: s(o, 'defaultCategoryId'), defaultCategoryName: s(o, 'defaultCategoryName'), institutionId: s(o, 'institutionId'), institutionName: s(o, 'institutionName') })
 
 const real: typeof mockCatalogsApi = {
+  createAccount: (body: CreateAccountInput) => api.post<unknown>(CATALOG_PATHS.accounts, body),
   listAccounts: async () => arr(await api.get<unknown>(CATALOG_PATHS.accounts)).map(toAccount),
   listAccountTypes: async () => arr(await api.get<unknown>(CATALOG_PATHS.accountTypes)).map(toType),
   listInstitutions: async () => arr(await api.get<unknown>(CATALOG_PATHS.institutions)).map(toInstitution),
-  listCategoryGroups: async () => arr(await api.get<unknown>(CATALOG_PATHS.categoryGroups)).map(toGroup).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+  /** Groups are global and categories belong to the user: two endpoints, joined here. */
+  listCategoryGroups: async () => {
+    const [groups, categories] = await Promise.all([api.get<unknown>(CATALOG_PATHS.categoryGroups), api.get<unknown>(BUDGET_PATHS.categories)])
+    return arr(groups).map(toGroup).map((g) => ({
+      ...g, categories: arr(categories).filter((c) => s(c, 'categoryGroupId') === g.id).map((c) => toCategory(c, g.id)),
+    }))
+  },
   listMerchants: async () => arr(await api.get<unknown>(CATALOG_PATHS.merchants)).map(toMerchant),
 }
 

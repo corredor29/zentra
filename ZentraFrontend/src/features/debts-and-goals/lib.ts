@@ -1,4 +1,7 @@
-import type { DebtStatus, DebtSummary, DebtSummaryResponse } from './types'
+import type { DebtStatus, DebtSummary, DebtSummaryResponse, DebtTypeCode } from './types'
+
+export const DEBT_TYPE_LABEL: Record<DebtTypeCode, string> = { CREDIT_CARD: 'Tarjeta de crédito', FREE_INVESTMENT: 'Libre inversión', PERSONAL_LOAN: 'Préstamo personal' }
+
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 export const shortDate = (iso?: string) => { if (!iso) return ''; const [, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]}` }
 export const monthYear = (iso?: string) => { if (!iso) return ''; const [y, m] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${y}` }

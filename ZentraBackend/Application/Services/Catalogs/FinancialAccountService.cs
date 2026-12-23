@@ -97,7 +97,8 @@ namespace Application.Services.Catalogs
                 account.Institution?.Name.Value ?? string.Empty,
                 account.InitialBalance.Value,
                 currentBalance,
-                account.IsActive
+                account.IsActive,
+                account.AccountType?.Code.Value ?? string.Empty
             );
         }
     }

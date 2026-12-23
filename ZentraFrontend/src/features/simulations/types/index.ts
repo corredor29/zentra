@@ -4,9 +4,9 @@ export interface SuggestedCut { categoryId?: string; categoryName: string; amoun
 export interface PurchaseSimulationRequest {
   itemName: string
   price: number
-  installments?: number // TODO(swagger)
-  monthlyRate?: number // TODO(swagger) e.g. 0.021
-  cashDiscountRate?: number // TODO(swagger) e.g. 0.05
+  installments: number
+  /** Fraction: 0.021 = 2.1 %. */
+  monthlyRate: number
 }
 
 export interface PurchaseSimulationResult {

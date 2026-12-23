@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { invalidate, useInvalidation } from '@/shared/api/invalidation'
 import type { AsyncState } from '@/shared/ui'
 import { productivityApi } from '../api/productivityApi'
-import type { WeeklyPlannerBoardResponse } from '../types'
+import type { CreateActivityInput, WeeklyPlannerBoardResponse } from '../types'
 
 export function useWeekBoard() {
   const [state, setState] = useState<AsyncState>('loading')
@@ -15,8 +15,9 @@ export function useWeekBoard() {
   useEffect(() => { void load() }, [load])
   useInvalidation(['week'], () => { void load(true) })
 
-  const complete = useCallback(async (activityId: string) => {
-    await productivityApi.complete({ activityId })
+  /** Without a payment account the API completes the activity but records no expense. */
+  const complete = useCallback(async (activityId: string, financialAccountIdForPayment?: string) => {
+    await productivityApi.complete({ activityId, financialAccountIdForPayment })
     invalidate('week', 'dashboard', 'transactions')
   }, [])
 
@@ -26,9 +27,24 @@ export function useWeekBoard() {
     const day = board.days[index]
     // API contract: Monday = 1 … Sunday = 7 (board days are Mon→Sun). Append at end of the day.
     const dayOfWeek = day.dayOfWeek >= 1 && day.dayOfWeek <= 7 ? day.dayOfWeek : index + 1
-    await productivityApi.schedule({ activityId, weekMondayDate: board.weekMondayDate, dayOfWeek, listSortOrder: day.activities.length })
+    await productivityApi.schedule({ activityId, weekMondayDate: board.weekMondayDate, dayOfWeek, listSortOrder: day.activities.length + 1 })
     invalidate('week', 'dashboard')
   }, [board])
 
-  return { state, board, reload: () => load(), complete, schedule }
+  const create = useCallback(async (input: CreateActivityInput) => {
+    await productivityApi.create(input)
+    invalidate('week', 'dashboard')
+  }, [])
+
+  const remove = useCallback(async (activityId: string) => {
+    await productivityApi.remove(activityId)
+    invalidate('week', 'dashboard')
+  }, [])
+
+  const moveToBacklog = useCallback(async (activityId: string) => {
+    await productivityApi.moveToBacklog(activityId)
+    invalidate('week', 'dashboard')
+  }, [])
+
+  return { state, board, reload: () => load(), complete, schedule, create, remove, moveToBacklog }
 }

@@ -1,22 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { AsyncState } from '@/shared/ui'
+import { useCallback, useState } from 'react'
 import { simulationsApi } from '../api/simulationsApi'
 import type { PayoffSimulationResult, PayoffStrategy, PurchaseSimulationRequest, PurchaseSimulationResult } from '../types'
 
-/** Initial load shows skeleton; later runs keep data and flip `running` (button spinner, not full page). */
-export function usePurchaseSimulation(initial: PurchaseSimulationRequest) {
-  const [state, setState] = useState<AsyncState>('loading')
+/** Runs only on demand: the API stores every simulation. */
+export function usePurchaseSimulation() {
   const [running, setRunning] = useState(false)
+  const [error, setError] = useState<string>()
   const [data, setData] = useState<PurchaseSimulationResult>()
-  const run = useCallback(async (req: PurchaseSimulationRequest, first = false) => {
-    if (first) setState('loading'); else setRunning(true)
-    try { setData(await simulationsApi.simulatePurchase(req)); setState('ready') }
-    catch { if (first) setState('error') }
+  const run = useCallback(async (req: PurchaseSimulationRequest) => {
+    setRunning(true); setError(undefined)
+    try { setData(await simulationsApi.simulatePurchase(req)) }
+    catch (e) { setError(e instanceof Error ? e.message : 'No pudimos simular esta compra.') }
     finally { setRunning(false) }
   }, [])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void run(initial, true) }, [run])
-  return { state, data, running, run }
+  return { data, error, running, run }
 }
 
 export function usePayoffSimulation(initial: PayoffStrategy = 'AVALANCHE') {

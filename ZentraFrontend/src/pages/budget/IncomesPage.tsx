@@ -21,7 +21,7 @@ export default function IncomesPage() {
   const save = async () => {
     setSaving(true); setError(undefined)
     try {
-      const item = await budgetsApi.addIncome({ source: source.trim(), amount, date: new Date().toISOString().slice(0, 10), received: false })
+      const item = await budgetsApi.addIncome({ source: source.trim(), amount, date: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date()), received: false })
       setIncomes((prev) => [...(prev ?? []), item])
       invalidate('budgets', 'dashboard')
       setOpen(false); setSource(''); setRaw('')
@@ -32,6 +32,17 @@ export default function IncomesPage() {
     }
   }
 
+  const confirm = async (incomeId: string) => {
+    setError(undefined)
+    try {
+      await budgetsApi.confirmIncome(incomeId)
+      setIncomes((prev) => prev?.map((x) => (x.id === incomeId ? { ...x, received: true } : x)))
+      invalidate('budgets', 'dashboard')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos confirmar el ingreso.')
+    }
+  }
+
   return (
     <section className="pb-40">
       <BudgetHeader kick="Presupuesto" title="Ingresos" backTo="/budget" />
@@ -39,7 +50,8 @@ export default function IncomesPage() {
         <p className="kick">Ingresos esperados</p>
         <p className="display mt-2 text-[52px] text-text"><span className="text-[24px] text-muted">$ </span>{nf.format(total)}</p>
       </section>
-      <IncomeList className="mt-4" incomes={incomes ?? []} loading={!incomes} onAdd={() => setOpen(true)} />
+      <IncomeList className="mt-4" incomes={incomes ?? []} loading={!incomes} onAdd={() => setOpen(true)} onConfirm={confirm} />
+      {error && !open && <p role="alert" className="mt-3 px-1 text-[13px] text-danger">{error}</p>}
       <Sheet open={open} onClose={() => setOpen(false)} title="Agregar ingreso" className="sheet bg-s2">
         <div className="space-y-2 px-3 pb-2">
           <label className="field block px-4 py-3"><span className="kick">Fuente</span>

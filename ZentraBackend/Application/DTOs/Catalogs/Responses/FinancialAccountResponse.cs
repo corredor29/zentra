@@ -9,6 +9,7 @@ namespace Application.DTOs.Catalogs.Responses
         string InstitutionName,
         decimal InitialBalance,
         decimal CurrentBalance,
-        bool IsActive
+        bool IsActive,
+        string AccountTypeCode
     );
 }

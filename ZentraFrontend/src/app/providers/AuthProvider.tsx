@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { authApi, SessionExpiredDialog } from '@/features/auth'
+import { authApi, SessionExpiredDialog, type AuthTokensResponse } from '@/features/auth'
 import { ApiError } from '@/shared/api/http'
 import { detectDevicePlatform, getAccessToken, getDeviceIdentifier, readSession, sessionChanged, sessionExpired, writeSession } from '@/shared/api/tokenStore'
 import { useMocks } from '@/shared/lib/config'
@@ -19,12 +19,19 @@ export interface LoginCredentials {
   remember: boolean
 }
 
+export interface RegisterCredentials {
+  fullName: string
+  email: string
+  password: string
+}
+
 interface AuthContextValue {
   isAuthenticated: boolean
   user: AuthUser | null
   accessToken: string | null
   getAccessToken: () => string | null
   login: (credentials: LoginCredentials) => Promise<void>
+  register: (credentials: RegisterCredentials) => Promise<void>
   logout: () => void
 }
 
@@ -35,6 +42,15 @@ export class AuthError extends Error {
   constructor(code: AuthError['code'], message: string) {
     super(message)
     this.code = code
+  }
+}
+
+function currentDevice() {
+  const devicePlatform = detectDevicePlatform()
+  return {
+    deviceIdentifier: getDeviceIdentifier(),
+    devicePlatform,
+    deviceName: devicePlatform === 'WEB_MOBILE' ? 'Navegador móvil' : 'Navegador de escritorio',
   }
 }
 
@@ -64,6 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { offChange(); offExpired() }
   }, [])
 
+  const openSession = useCallback((t: AuthTokensResponse, remember: boolean) => {
+    writeSession({
+      userId: t.userId, email: t.email, fullName: t.fullName, accessToken: t.accessToken, refreshToken: t.refreshToken,
+      expiresAt: t.expiresAt, userDeviceId: t.userDeviceId, deviceIdentifier: getDeviceIdentifier(), remember,
+    })
+    setUser({ userId: t.userId, email: t.email, fullName: t.fullName, userDeviceId: t.userDeviceId })
+    setExpired(false)
+  }, [])
+
   const login = useCallback(async ({ email, password, remember }: LoginCredentials) => {
     if (useMocks) {
       await new Promise((r) => setTimeout(r, 600))
@@ -78,18 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      const deviceIdentifier = getDeviceIdentifier()
-      const devicePlatform = detectDevicePlatform()
-      const t = await authApi.login({
-        email, password, deviceIdentifier, devicePlatform,
-        deviceName: devicePlatform === 'WEB_MOBILE' ? 'Navegador móvil' : 'Navegador de escritorio',
-      })
-      writeSession({
-        userId: t.userId, email: t.email, fullName: t.fullName, accessToken: t.accessToken, refreshToken: t.refreshToken,
-        expiresAt: t.expiresAt, userDeviceId: t.userDeviceId, deviceIdentifier, remember,
-      })
-      setUser({ userId: t.userId, email: t.email, fullName: t.fullName, userDeviceId: t.userDeviceId })
-      setExpired(false)
+      openSession(await authApi.login({ email, password, ...currentDevice() }), remember)
     } catch (e) {
       if (e instanceof ApiError) {
         // Real API: 401 UnauthorizedAccess = wrong credentials; 400 Domain/Argument = invalid input. No lockout codes.
@@ -99,7 +113,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       throw new AuthError('NETWORK', 'No pudimos conectar con el servidor.')
     }
-  }, [])
+  }, [openSession])
+
+  /** Throws ApiError with the server's message (duplicate email, short password…). */
+  const register = useCallback(async ({ fullName, email, password }: RegisterCredentials) => {
+    if (useMocks) {
+      window.sessionStorage.setItem(MOCK_AUTH_KEY, JSON.stringify({ email, fullName }))
+      setUser({ email, fullName })
+      return
+    }
+    openSession(await authApi.register({ fullName, email, password, ...currentDevice() }), true)
+  }, [openSession])
 
   const clearLocal = useCallback(() => {
     window.sessionStorage.removeItem(MOCK_AUTH_KEY)
@@ -121,8 +145,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearLocal])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ isAuthenticated: !!user, user, accessToken, getAccessToken, login, logout }),
-    [user, accessToken, login, logout],
+    () => ({ isAuthenticated: !!user, user, accessToken, getAccessToken, login, register, logout }),
+    [user, accessToken, login, register, logout],
   )
 
   return (

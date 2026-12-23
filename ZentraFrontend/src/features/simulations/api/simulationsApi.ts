@@ -1,3 +1,4 @@
+import { budgetsApi } from '@/features/budgets/api/budgetsApi'
 import { api } from '@/shared/api/http'
 import { SIMULATION_PATHS } from '@/shared/api/paths'
 import { useMocks } from '@/shared/lib/config'
@@ -27,7 +28,15 @@ const toPurchase = (o: Loose): PurchaseSimulationResult => ({
 })
 
 const real = {
-  simulatePurchase: async (body: PurchaseSimulationRequest) => toPurchase((await api.post<Loose>(SIMULATION_PATHS.purchase, body)) ?? {}),
+  simulatePurchase: async (req: PurchaseSimulationRequest): Promise<PurchaseSimulationResult> => {
+    const period = await budgetsApi.getCurrentPeriod()
+    const result = toPurchase(await api.post<Loose>(SIMULATION_PATHS.purchase, {
+      monthlyPeriodId: period.id, itemName: req.itemName, targetAmount: req.price,
+      desiredMonths: req.installments, creditInterestRateMonthly: req.monthlyRate * 100,
+    }))
+    // The API answers with the installment; the compare card also shows the terms that were asked for.
+    return { ...result, installmentsCount: req.installments, monthlyRate: req.monthlyRate, financedTotal: req.price + result.totalInterestPaidIfFinanced }
+  },
   // Payoff (snowball/avalanche): no endpoint in Swagger — removed. See usePayoffSimulation stub.
 }
 const mocked: typeof real = { simulatePurchase: mock.mockSimulatePurchase }

@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { BudgetHeader } from '@/features/budgets'
-import { CatalogRow, useCatalogs, type AccountKind } from '@/features/catalogs'
+import { CatalogRow, NewAccountSheet, catalogsApi, useCatalogs, type AccountKind } from '@/features/catalogs'
 import { CategoryIcon, EmptyState, ErrorState, LuPlus, SkeletonBlock, cn } from '@/shared/ui'
 
 const i = (n: number) => ({ ['--i' as string]: n }) as CSSProperties
@@ -12,6 +12,7 @@ export default function CatalogsPage() {
   const { state, data, reload } = useCatalogs()
   const [tab, setTab] = useState<Tab>('accounts')
   const [note, setNote] = useState<string>()
+  const [creating, setCreating] = useState(false)
   // TODO: detail/edit sheets not designed — rows only show a soft note.
   const soon = (what: string) => setNote(`Detalle de ${what} próximamente.`)
   const typeLabel = (kind: AccountKind, code?: string) => data?.accountTypes.find((t) => t.code === code)?.name ?? KIND_LABEL[kind]
@@ -20,10 +21,9 @@ export default function CatalogsPage() {
 
   return (
     <section className="pb-40">
-      <BudgetHeader kick={kick} title="Catálogos" action={
-        // TODO: create flows not designed yet — no-op placeholder.
-        <button type="button" className="press tap grid size-11 place-items-center rounded-full s2" aria-label="Agregar al catálogo" title="Próximamente" onClick={() => setNote('Crear elementos del catálogo próximamente.')}><LuPlus className="size-5" /></button>
-      } />
+      <BudgetHeader kick={kick} title="Catálogos" action={tab === 'accounts' && data ? (
+        <button type="button" className="press tap grid size-11 place-items-center rounded-full s2" aria-label="Nueva cuenta" onClick={() => setCreating(true)}><LuPlus className="size-5" /></button>
+      ) : undefined} />
       <div role="tablist" aria-label="Catálogos" className="s1 flex gap-1 rounded-full p-1">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); setNote(undefined) }}
@@ -39,10 +39,10 @@ export default function CatalogsPage() {
             <section className="in" style={i(1)}>
               <p className="kick">01 · Cuentas</p>
               <ul className="s1 divide mt-2 overflow-hidden">
-                {data.accounts.map((a) => <CatalogRow key={a.id} title={a.name} meta={[typeLabel(a.kind, a.accountTypeCode), a.institutionName].filter(Boolean).join(' · ')} trailing={a.kind} onPress={() => soon(a.name)} />)}
+                {data.accounts.map((a) => <CatalogRow key={a.id} title={a.name} meta={[typeLabel(a.kind, a.accountTypeCode), a.institutionName].filter(Boolean).join(' · ')} trailing={KIND_LABEL[a.kind]} onPress={() => soon(a.name)} />)}
               </ul>
             </section>
-          ) : <EmptyState title="Sin cuentas" description="Cuando registres una cuenta aparecerá aquí." />)}
+          ) : <EmptyState title="Sin cuentas" description="Agrega tu Nequi, tu banco o tu efectivo con el botón +." />)}
           {tab === 'categories' && (categoryCount ? (
             <div className="space-y-6">
               {data.groups.filter((g) => g.categories.length).map((g, k) => (
@@ -64,6 +64,13 @@ export default function CatalogsPage() {
             </section>
           ) : <EmptyState title="Sin comercios" description="Los comercios que uses aparecerán aquí." />)}
         </div>
+      )}
+      {data && (
+        <NewAccountSheet
+          open={creating} accountTypes={data.accountTypes} institutions={data.institutions}
+          onCreate={async (input) => { await catalogsApi.createAccount(input); await reload() }}
+          onClose={() => setCreating(false)}
+        />
       )}
     </section>
   )

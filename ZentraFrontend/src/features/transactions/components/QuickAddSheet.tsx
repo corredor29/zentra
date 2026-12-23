@@ -31,7 +31,7 @@ export function QuickAddForm({ categories, blockedCategoryIds, onSave, onReassig
       <label htmlFor="qa-amount" className="field flex flex-col px-4 py-4 in">
         <span className="kick">Monto</span>
         <input
-          id="qa-amount" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="$ 0"
+          id="qa-amount" inputMode="numeric" autoComplete="off" placeholder="$ 0"
           value={amount ? formatCop(amount) : ''} onChange={(e) => setRaw(e.target.value)}
           className="display mt-2 text-[40px] placeholder:text-muted"
         />

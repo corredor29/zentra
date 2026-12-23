@@ -21,6 +21,11 @@ export interface LoginRequest {
   deviceIdentifier: string
 }
 
+/** POST /api/auth/register */
+export interface RegisterRequest extends LoginRequest {
+  fullName: string
+}
+
 /** POST /api/auth/refresh-token */
 export interface RefreshTokenRequest {
   accessToken: string

@@ -51,6 +51,8 @@ export const CATALOG_PATHS = {
 export const PRODUCTIVITY_PATHS = {
   backlog: '/api/productivity/backlog',
   createActivity: '/api/productivity/activities',
+  activity: (activityId: string) => `/api/productivity/activities/${activityId}`, // DELETE
+  toBacklog: (activityId: string) => `/api/productivity/planner/activities/${activityId}/to-backlog`, // PATCH
   completeActivity: '/api/productivity/activities/complete',
   planner: (weekMondayDate: string) => `/api/productivity/planner/${weekMondayDate}`,
   schedule: '/api/productivity/planner/schedule', // POST { activityId, weekMondayDate, dayOfWeek 1–7 (Mon=1), listSortOrder, specificStartTime? }
