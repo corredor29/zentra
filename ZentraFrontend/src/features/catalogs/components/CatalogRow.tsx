@@ -3,7 +3,7 @@ import { Pressable } from '@/shared/ui'
 
 export interface CatalogRowProps { leading?: ReactNode; title: string; meta?: string; trailing?: ReactNode; onPress?: () => void }
 
-/** Editorial list row (≥56px), read-only for now. */
+/** List row; tapping it opens its form. */
 export function CatalogRow({ leading, title, meta, trailing, onPress }: CatalogRowProps) {
   return (
     <li>

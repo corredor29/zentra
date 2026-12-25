@@ -21,7 +21,15 @@ export interface Snapshot { id: string; periodId: string; date: string; limit: n
 export interface Transaction {
   id: string; periodId: string; accountId: string; merchantId: string | null; description: string; amount: number; isInflow: boolean; occurredAt: string
   splits: { categoryId: string; amount: number }[]; installmentId: string | null; goalId: string | null
+  /** Filed from a receipt. Only what it said is kept, never the picture. */
+  receipt?: { recipient: string; reason: string | null }
+  /** The monthly expense this one paid. */
+  fixedExpenseId?: string | null
 }
+/** Rent, internet… It is set aside every month until a movement pays it. `skipped` lists the months ("2026-12") that need no payment. */
+export interface FixedExpense { id: string; name: string; amount: number; dueDay: number; categoryId: string; skipped: string[]; createdAt: string }
+/** Money the user lent. It has nothing to do with the envelopes. */
+export interface Loan { id: string; person: string; amount: number; reason: string | null; lentOn: string; dueDate: string | null; createdAt: string; payments: { id: string; amount: number; on: string }[] }
 export interface Capture { id: string; eventId: string; institutionId: string; text: string; amount: number; merchantName: string; capturedAt: string; transactionId: string | null }
 export interface CardProfile { financialAccountId: string; creditLimit: number; billingCutoffDay: number; paymentDueDay: number }
 export interface Installment { id: string; installmentNumber: number; dueDate: string; principalPortion: number; interestPortion: number; isPaid: boolean }
@@ -40,9 +48,11 @@ export interface Notice { id: string; type: string; title: string; message: stri
 export interface Schema {
   accounts: Account; categories: Category; merchants: Merchant; periods: Period; incomes: Income; budgets: Budget; reallocations: Reallocation
   snapshots: Snapshot; transactions: Transaction; captures: Capture; debts: Debt; goals: Goal; activities: Activity; notices: Notice
+  fixedExpenses: FixedExpense; loans: Loan
 }
 export const COLLECTIONS = [
   'accounts', 'categories', 'merchants', 'periods', 'incomes', 'budgets', 'reallocations', 'snapshots', 'transactions', 'captures', 'debts', 'goals', 'activities', 'notices',
+  'fixedExpenses', 'loans',
 ] as const satisfies (keyof Schema)[]
 
 type Name = keyof Schema

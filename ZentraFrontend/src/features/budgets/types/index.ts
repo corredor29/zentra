@@ -13,6 +13,8 @@ export interface DailySafeToSpendResponse {
   remainingDaysInMonth: number
   totalVariableBudgetRemaining: number
   totalCommittedInWeek: number
+  /** Monthly expenses still to be paid. */
+  reservedForFixedExpenses: number
   pendingUnreconciledAmount: number
 }
 
@@ -30,6 +32,7 @@ export interface CategoryBudgetStatusResponse {
   effectiveLimit: number
   spentAmount: number
   committedInPlannerAmount: number
+  reservedForFixedExpenses: number
   availableAmount: number
   consumedPercentage: number
   alertThresholdPercent?: number
@@ -97,6 +100,7 @@ export interface IncomeItem {
   source: string
   amount: number
   date: string
+  day: number
   received: boolean
 }
 

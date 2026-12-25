@@ -13,6 +13,11 @@ const TONES: Record<string, Tone> = {
   '#64748B': { bg: '#DCD0BE', ink: '#33291A' },
   '#10B981': { bg: '#0F7A4C', ink: '#FFFFFF' },
 }
+/** The stored value and the name of the colour it is drawn with. */
+export const CATEGORY_COLORS = [
+  { hex: '#22C55E', name: 'Coral' }, { hex: '#3B82F6', name: 'Amarillo' }, { hex: '#8B5CF6', name: 'Violeta' }, { hex: '#F59E0B', name: 'Celeste' }, { hex: '#EF4444', name: 'Rosado' },
+  { hex: '#06B6D4', name: 'Menta' }, { hex: '#EC4899', name: 'Fucsia' }, { hex: '#A855F7', name: 'Lavanda' }, { hex: '#64748B', name: 'Arena' }, { hex: '#10B981', name: 'Verde oscuro' },
+]
 const NEUTRAL = TONES['#64748B']
 
 export function categoryTone(colorHex?: string): Tone {

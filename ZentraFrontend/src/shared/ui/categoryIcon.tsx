@@ -76,3 +76,8 @@ export function CategoryIconTile({ iconName, colorHex, className, iconClassName,
     </span>
   )
 }
+/** What the user can choose from. */
+export const CATEGORY_ICONS = [
+  { id: 'cart', name: 'Carrito' }, { id: 'utensils', name: 'Cubiertos' }, { id: 'bus', name: 'Bus' }, { id: 'home', name: 'Casa' }, { id: 'bulb', name: 'Bombillo' }, { id: 'health', name: 'Salud' },
+  { id: 'gym', name: 'Pesas' }, { id: 'book', name: 'Libro' }, { id: 'education', name: 'Birrete' }, { id: 'fun', name: 'Fiesta' }, { id: 'shirt', name: 'Camiseta' }, { id: 'piggy', name: 'Alcancía' }, { id: 'tag', name: 'Etiqueta' },
+]

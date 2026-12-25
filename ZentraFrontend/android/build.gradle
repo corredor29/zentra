@@ -24,6 +24,16 @@ allprojects {
     }
 }
 
+// El complemento de recordatorios pide un JDK 21 exacto: se compila con el instalado, para la misma versión de Java
+subprojects {
+    if (name == 'capacitor-local-notifications') {
+        afterEvaluate {
+            java.toolchain.languageVersion = JavaLanguageVersion.of(JavaVersion.current().majorVersion)
+            kotlin.compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+        }
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }

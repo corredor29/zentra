@@ -68,6 +68,7 @@ const toIncome = (o: PeriodIncomeSourceResponse & Loose, period: MonthlyPeriod):
     source: o.sourceName ?? String(o.source ?? ''),
     amount: Number(o.receivedAmount ?? o.expectedAmount ?? 0),
     date: (o.receivedAt ?? `${period.year}-${pad(period.month)}-${pad(day)}`).slice(0, 10),
+    day: o.expectedDay || day,
     received: Boolean(o.isConfirmed ?? o.isReceived ?? o.receivedAt),
   }
 }
@@ -123,16 +124,20 @@ export const budgetsApi = {
     return (await api.get<(PeriodIncomeSourceResponse & Loose)[]>(BUDGET_PATHS.incomes(p.id))).map((o) => toIncome(o, p))
   },
   /** The form has no account picker: falls back to the default account. */
-  async addIncome(input: Omit<IncomeItem, 'id'> & { targetAccountId?: string }): Promise<IncomeItem> {
+  async addIncome(input: Omit<IncomeItem, 'id' | 'date'> & { targetAccountId?: string }): Promise<IncomeItem> {
     const p = await budgetsApi.getCurrentPeriod()
     const targetAccountId = input.targetAccountId ?? await ensureDefaultAccountId()
     const body: CreatePeriodIncomeRequest = {
       monthlyPeriodId: p.id, targetAccountId, sourceName: input.source, expectedAmount: input.amount,
-      expectedDay: Number(input.date.slice(8, 10)) || 1,
+      expectedDay: input.day,
     }
     const res = await api.post<PeriodIncomeSourceResponse & Loose>(BUDGET_PATHS.createIncome, body)
-    return res ? toIncome(res, p) : { ...input, id: `tmp_${Date.now()}` }
+    return toIncome(res, p)
   },
+  updateIncome: (id: string, input: { source: string; amount: number; day: number }) =>
+    api.put<void>(BUDGET_PATHS.income(id), { sourceName: input.source, expectedAmount: input.amount, expectedDay: input.day }),
+  removeIncome: (id: string) => api.delete<void>(BUDGET_PATHS.income(id)),
+  removeCategoryBudget: (id: string) => api.delete<void>(BUDGET_PATHS.categoryBudget(id)),
   confirmIncome: (incomeId: string) => api.patch<void>(BUDGET_PATHS.confirmIncome(incomeId)),
   async getSnapshots(): Promise<DailySnapshot[]> {
     const p = await budgetsApi.getCurrentPeriod()

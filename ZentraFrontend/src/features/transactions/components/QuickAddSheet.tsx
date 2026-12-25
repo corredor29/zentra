@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { CategoryIconTile, cn, formatCop } from '@/shared/ui'
-
-export interface QuickAddCategory { id: string; name: string; icon?: string; colorHex?: string }
+import { formatCop } from '@/shared/ui'
+import { EnvelopePicker, type QuickAddCategory } from './EnvelopePicker'
 
 export interface QuickAddValues { amount: number; categoryId: string; merchant?: string }
 
@@ -42,29 +41,7 @@ export function QuickAddForm({ categories, blockedCategoryIds, onSave, onReassig
         <input id="qa-merchant" value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="¿Dónde pagaste?" className="min-h-8 text-[16px]" />
       </label>
 
-      <fieldset>
-        <legend className="h-sec mt-3">¿De qué sobre sale?</legend>
-        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(140px,100%),1fr))] gap-2" role="radiogroup" aria-label="Categoría">
-          {categories.map((c) => {
-            const isBlocked = blocked.has(c.id)
-            const selected = c.id === categoryId
-            return (
-              <button
-                key={c.id} type="button" role={isBlocked ? undefined : 'radio'} aria-checked={isBlocked ? undefined : selected}
-                onClick={() => (isBlocked ? onReassign?.(c.id) : setCategoryId(c.id))} disabled={isBlocked && !onReassign}
-                aria-label={isBlocked ? `${c.name}: categoría agotada, reasignar` : c.name}
-                className={cn('press flex min-h-14 items-center gap-1.5 rounded-[14px] px-1.5 text-left text-[14px] font-semibold tracking-[-.01em]', selected ? 'bg-mint text-mintink' : 's1 text-text')}
-              >
-                <CategoryIconTile iconName={c.icon} colorHex={c.colorHex} size="sm" className="size-8" />
-                <span className="min-w-0 flex-1"><span className="line-clamp-2">{c.name}</span>{isBlocked && <span className="block text-[12px] text-danger">Agotado, reasigna</span>}</span>
-              </button>
-            )
-          })}
-        </div>
-        {blockedCategoryIds.length > 0 && (
-          <p className="mt-2 text-[12px] text-muted">Un sobre agotado queda bloqueado hasta que le reasignes saldo.</p>
-        )}
-      </fieldset>
+      <EnvelopePicker categories={categories} blockedCategoryIds={blockedCategoryIds} value={categoryId} onChange={setCategoryId} onReassign={onReassign} />
 
       <div className="sticky -mx-4 bg-bg px-4 py-3" style={{ bottom: 'calc(70px + max(0px, env(safe-area-inset-bottom) - 8px))' }}>
         <button type="submit" disabled={!canSave} className="cta press h-14 w-full text-[16px] disabled:opacity-50">

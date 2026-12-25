@@ -1,13 +1,13 @@
 import {
   CATEGORY_GROUPS, DEFAULT_CATEGORIES, RuleError, addMonths, dayOf, daysInMonth, found, mondayOf, monthKey, newId, requireAmount, requireInt, requireText, round2, sum,
 } from './core'
-import type { Budget, Goal, Period, Transaction, Tx } from './db'
+import type { Budget, FixedExpense, Goal, Period, Transaction, Tx } from './db'
 
 type Body = Record<string, unknown>
 
 // ---- Periods ----
 export const today = (tx: Tx) => dayOf(tx.now)
-const keyOf = (p: Period) => monthKey(p.year, p.month)
+export const keyOf = (p: Period) => monthKey(p.year, p.month)
 export const isCurrentMonth = (tx: Tx, p: Period) => today(tx).startsWith(keyOf(p))
 export const periodOfDay = (tx: Tx, day: string) => tx.list('periods', (p) => day.startsWith(keyOf(p)))[0]
 
@@ -18,6 +18,34 @@ export function openPeriod(tx: Tx, year: number, month: number, dailyMaxWorkMinu
     ?? tx.put('periods', { id: newId(), year, month, dailyMaxWorkMinutes })
 }
 export const getPeriod = (tx: Tx, id: unknown) => found(tx.get('periods', String(id)), 'El periodo mensual no existe.')
+
+/** Months with something in them, newest first. The current one is always there. */
+export const listPeriods = (tx: Tx) =>
+  tx.list('periods', (p) => isCurrentMonth(tx, p) || !!tx.list('transactions', (t) => t.periodId === p.id).length || !!tx.list('budgets', (b) => b.periodId === p.id).length)
+    .sort((a, b) => keyOf(b).localeCompare(keyOf(a))).map((p) => ({ id: p.id, year: p.year, month: p.month }))
+
+// ---- A new month from the previous one ----
+/** The latest earlier month with envelopes. */
+const copySourceOf = (tx: Tx, period: Period) =>
+  tx.list('periods', (p) => keyOf(p) < keyOf(period) && !!tx.list('budgets', (b) => b.periodId === p.id).length).sort((a, b) => keyOf(b).localeCompare(keyOf(a)))[0]
+
+export function copySource(tx: Tx, periodId: string) {
+  const from = copySourceOf(tx, getPeriod(tx, periodId))
+  if (!from) return null
+  const budgets = tx.list('budgets', (b) => b.periodId === from.id)
+  return { year: from.year, month: from.month, envelopes: budgets.length, totalAssigned: sum(budgets, (b) => b.limit), incomes: tx.list('incomes', (i) => i.periodId === from.id).length }
+}
+
+/** Envelopes and incomes the month does not have yet. What was moved between envelopes stays in its month. */
+export function copyMonth(tx: Tx, body: Body) {
+  const period = getPeriod(tx, body.monthlyPeriodId)
+  const from = found(copySourceOf(tx, period), 'No hay un mes anterior para copiar.')
+  const has = new Set(tx.list('budgets', (b) => b.periodId === period.id).map((b) => b.categoryId))
+  for (const b of tx.list('budgets', (row) => row.periodId === from.id && !has.has(row.categoryId))) tx.put('budgets', { ...b, id: newId(), periodId: period.id })
+  const same = new Set(tx.list('incomes', (i) => i.periodId === period.id).map((i) => i.sourceName.toLowerCase()))
+  for (const i of tx.list('incomes', (row) => row.periodId === from.id && !same.has(row.sourceName.toLowerCase()))) tx.put('incomes', { ...i, id: newId(), periodId: period.id, isConfirmed: false })
+  return dashboard(tx, period)
+}
 
 // ---- Categories ----
 export function listCategories(tx: Tx) {
@@ -32,6 +60,29 @@ export function createCategory(tx: Tx, body: Body) {
   found(CATEGORY_GROUPS.find((g) => g.id === body.categoryGroupId), 'El grupo de categoría no existe.')
   return tx.put('categories', { id: newId(), categoryGroupId: String(body.categoryGroupId), name, colorHex: String(body.colorHex ?? '#3B82F6'), iconName: String(body.iconName ?? 'tag') })
 }
+
+export function updateCategory(tx: Tx, id: string, body: Body) {
+  const row = found(tx.get('categories', id), 'La categoría no existe.')
+  const name = requireText(body.name, 'El nombre', 80)
+  if (tx.list('categories', (c) => c.id !== id && c.name.toLowerCase() === name.toLowerCase()).length) throw new RuleError(`Ya existe una categoría con el nombre '${name}'.`)
+  const group = found(CATEGORY_GROUPS.find((g) => g.id === body.categoryGroupId), 'El grupo de categoría no existe.')
+  return tx.put('categories', { ...row, name, categoryGroupId: group.id, colorHex: String(body.colorHex ?? row.colorHex), iconName: String(body.iconName ?? row.iconName) })
+}
+export function removeCategory(tx: Tx, id: string) {
+  const row = found(tx.get('categories', id), 'La categoría no existe.')
+  const used = tx.list('transactions', (t) => t.splits.some((s) => s.categoryId === id)).length || tx.list('budgets', (b) => b.categoryId === id).length
+    || tx.list('activities', (a) => a.cost?.categoryId === id).length || tx.list('fixedExpenses', (f) => f.categoryId === id).length
+  if (used) throw new RuleError(`'${row.name}' tiene gastos, sobres o actividades: no se puede eliminar. Puedes cambiarle el nombre.`, 409)
+  for (const m of tx.list('merchants', (x) => x.defaultCategoryId === id)) tx.put('merchants', { ...m, defaultCategoryId: null })
+  tx.remove('categories', id)
+}
+
+// ---- Fixed expenses: what is still to be paid this month ----
+export const paymentOf = (tx: Tx, f: FixedExpense, periodId: string) => tx.list('transactions', (t) => t.fixedExpenseId === f.id && t.periodId === periodId)[0]
+export const unpaidFixed = (tx: Tx, period: Period, categoryId?: string) => (isCurrentMonth(tx, period)
+  ? tx.list('fixedExpenses', (f) => (!categoryId || f.categoryId === categoryId) && !f.skipped.includes(keyOf(period)) && !paymentOf(tx, f, period.id))
+  : [])
+const setAside = (tx: Tx, period: Period, categoryId?: string) => sum(unpaidFixed(tx, period, categoryId), (f) => f.amount)
 
 // ---- Category budgets ----
 const netReallocated = (tx: Tx, budgetId: string) =>
@@ -57,11 +108,13 @@ export function budgetStatus(tx: Tx, budget: Budget) {
   const spentAmount = spentIn(tx, budget.periodId, budget.categoryId)
   const committed = isCurrentMonth(tx, period) ? reservedThisWeek(tx, budget.categoryId) : 0
   const consumed = round2(spentAmount + committed)
+  // Not consumed yet, so it does not turn the envelope red, but it is not free to spend either.
+  const reservedForFixedExpenses = setAside(tx, period, budget.categoryId)
   const consumedPercentage = effectiveLimit > 0 ? round2((consumed / effectiveLimit) * 100) : consumed > 0 ? 100 : 0
   return {
     categoryBudgetId: budget.id, categoryId: budget.categoryId, categoryName: category?.name ?? '', colorHex: category?.colorHex ?? '#3B82F6', iconName: category?.iconName ?? 'tag',
-    initialAssignedLimit: budget.limit, netReallocatedAmount: net, effectiveLimit, spentAmount, committedInPlannerAmount: committed,
-    availableAmount: round2(effectiveLimit - consumed), consumedPercentage, alertThresholdPercent: budget.alertThresholdPercent,
+    initialAssignedLimit: budget.limit, netReallocatedAmount: net, effectiveLimit, spentAmount, committedInPlannerAmount: committed, reservedForFixedExpenses,
+    availableAmount: round2(effectiveLimit - consumed - reservedForFixedExpenses), consumedPercentage, alertThresholdPercent: budget.alertThresholdPercent,
     semaphoreStatus: consumedPercentage >= 100 ? 'RED' : consumedPercentage >= budget.alertThresholdPercent ? 'YELLOW' : 'GREEN',
   }
 }
@@ -76,6 +129,15 @@ export function upsertBudget(tx: Tx, body: Body) {
     id: existing?.id ?? newId(), periodId: period.id, categoryId: category.id,
     limit: requireAmount(body.initialAssignedLimit, 'El límite', 0), alertThresholdPercent: requireInt(body.alertThresholdPercent ?? 80, 'El umbral de alerta', 1, 100),
   }))
+}
+
+export function removeBudget(tx: Tx, id: string) {
+  const budget = getBudget(tx, id)
+  const status = budgetStatus(tx, budget)
+  if (status.spentAmount || status.committedInPlannerAmount || status.reservedForFixedExpenses || tx.list('reallocations', (r) => r.fromBudgetId === id || r.toBudgetId === id).length) {
+    throw new RuleError(`El sobre '${status.categoryName}' ya tiene movimientos este mes: no se puede quitar.`, 409)
+  }
+  tx.remove('budgets', id)
 }
 
 /** The planner's reservations do not count: when an activity is completed its own reservation becomes the expense. */
@@ -131,6 +193,13 @@ export function addIncome(tx: Tx, body: Body) {
   })
 }
 
+export function updateIncome(tx: Tx, id: string, body: Body) {
+  const row = found(tx.get('incomes', id), 'El ingreso no existe.')
+  return tx.put('incomes', {
+    ...row, sourceName: requireText(body.sourceName, 'La fuente', 100), expectedAmount: requireAmount(body.expectedAmount, 'El monto'), expectedDay: requireInt(body.expectedDay ?? row.expectedDay, 'El día', 1, 31),
+  })
+}
+
 // ---- Daily limit ----
 /** Goal deposits and installment payments without a category have their own line in the base-zero equation. */
 const isVariable = (t: Transaction) => !t.isInflow && (t.splits.length > 0 || (!t.installmentId && !t.goalId))
@@ -140,17 +209,19 @@ export function dailyStatus(tx: Tx, period: Period) {
   const current = isCurrentMonth(tx, period)
   const outflows = tx.list('transactions', (t) => t.periodId === period.id && isVariable(t))
   const pending = tx.list('captures', (c) => !c.transactionId && dayOf(c.capturedAt).startsWith(keyOf(period)))
-  const spentToday = round2(sum(outflows.filter((t) => dayOf(t.occurredAt) === date), (t) => t.amount) + sum(pending.filter((c) => dayOf(c.capturedAt) === date), (c) => c.amount))
+  // Paying the rent is not today's spending: that money was already set aside.
+  const spentToday = round2(sum(outflows.filter((t) => !t.fixedExpenseId && dayOf(t.occurredAt) === date), (t) => t.amount) + sum(pending.filter((c) => dayOf(c.capturedAt) === date), (c) => c.amount))
   const spentTotal = round2(sum(outflows, (t) => t.amount) + sum(pending, (c) => c.amount))
   const committed = current ? reservedThisWeek(tx) : 0
+  const reservedForFixedExpenses = setAside(tx, period)
   // Today's spending is left out so the limit does not move with every purchase; overspending lowers the next days.
-  const atStartOfDay = round2(sum(periodBudgets(tx, period.id), (b) => b.effectiveLimit) - (spentTotal - spentToday) - committed)
+  const atStartOfDay = round2(sum(periodBudgets(tx, period.id), (b) => b.effectiveLimit) - (spentTotal - spentToday) - committed - reservedForFixedExpenses)
   const total = daysInMonth(period.year, period.month)
   const remainingDaysInMonth = current ? total - Number(date.slice(8)) + 1 : date < `${keyOf(period)}-01` ? total : 0
   const safeToSpendToday = remainingDaysInMonth ? round2(Math.max(0, atStartOfDay) / remainingDaysInMonth) : 0
   return {
     monthlyPeriodId: period.id, date, safeToSpendToday, spentToday, remainingToday: round2(safeToSpendToday - spentToday), remainingDaysInMonth,
-    totalVariableBudgetRemaining: round2(atStartOfDay - spentToday), totalCommittedInWeek: committed, pendingUnreconciledAmount: sum(pending, (c) => c.amount),
+    totalVariableBudgetRemaining: round2(atStartOfDay - spentToday), totalCommittedInWeek: committed, reservedForFixedExpenses, pendingUnreconciledAmount: sum(pending, (c) => c.amount),
   }
 }
 

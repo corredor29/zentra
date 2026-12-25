@@ -4,7 +4,27 @@ export const NOTICE_PATHS = {
   read: (id: string) => `/api/auth/notifications/${id}/read`,
 } as const
 
+export const FIXED_PATHS = {
+  all: '/api/fixed-expenses',
+  one: (id: string) => `/api/fixed-expenses/${id}`,
+  pay: (id: string) => `/api/fixed-expenses/${id}/pay`,
+  unlink: (id: string) => `/api/fixed-expenses/${id}/unlink`,
+} as const
+
+export const LOAN_PATHS = {
+  all: '/api/loans',
+  one: (id: string) => `/api/loans/${id}`,
+  payments: (id: string) => `/api/loans/${id}/payments`,
+  payment: (id: string, paymentId: string) => `/api/loans/${id}/payments/${paymentId}`,
+} as const
+
 export const BUDGET_PATHS = {
+  periods: '/api/budgets/periods',
+  copySource: (periodId: string) => `/api/budgets/periods/${periodId}/copy-source`,
+  copy: '/api/budgets/periods/copy',
+  report: (periodId: string) => `/api/budgets/periods/${periodId}/report`,
+  income: (incomeId: string) => `/api/budgets/periods/incomes/${incomeId}`,
+  category: (id: string) => `/api/budgets/categories/${id}`,
   openOrGetPeriod: '/api/budgets/periods/open-or-get', // POST { year, month, dailyMaxWorkMinutes? } → 200/201 MonthlyPeriodDashboardResponse
   dashboard: (year: number, month: number) => `/api/budgets/periods/${year}/${month}/dashboard`,
   incomes: (periodId: string) => `/api/budgets/periods/${periodId}/incomes`,
@@ -24,6 +44,8 @@ export const BUDGET_PATHS = {
 export const TRANSACTION_PATHS = {
   byPeriod: (periodId: string) => `/api/transactions/periods/${periodId}`,
   create: '/api/transactions', // CreateTransactionRequest → TransactionResponse
+  receipts: '/api/transactions/receipts',
+  people: '/api/transactions/people',
   byId: (transactionId: string) => `/api/transactions/${transactionId}`,
   pendingMobile: '/api/transactions/mobile-notifications/pending',
   reconcileMobile: '/api/transactions/mobile-notifications/reconcile',
@@ -36,6 +58,7 @@ export const CATALOG_PATHS = {
   accountTypes: '/api/catalogs/account-types', // TODO(swagger) GET → AccountTypeResponse[] (shape assumed)
   institutions: '/api/catalogs/institutions', // TODO(swagger) GET → InstitutionResponse[] (assumed)
   categoryGroups: '/api/catalogs/category-groups', // TODO(swagger) GET → CategoryGroupResponse[] with nested categories (assumed)
+  merchant: (id: string) => `/api/catalogs/merchants/${id}`,
   merchants: '/api/catalogs/merchants', // TODO(swagger) GET → MerchantResponse[] (assumed)
 } as const
 

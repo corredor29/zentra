@@ -18,12 +18,21 @@ import PurchaseSimulatorPage from '@/pages/simulator/PurchaseSimulatorPage'
 import BacklogPage from '@/pages/week/BacklogPage'
 import BackupPage from '@/pages/settings/BackupPage'
 import CapturePage from '@/pages/settings/CapturePage'
+import RemindersPage from '@/pages/settings/RemindersPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
+import ReceiptsPage from '@/pages/receipts/ReceiptsPage'
+import NewReceiptPage from '@/pages/receipts/NewReceiptPage'
+import EditTransactionPage from '@/pages/transactions/EditTransactionPage'
+import FixedExpensesPage from '@/pages/fixed/FixedExpensesPage'
+import LoansPage from '@/pages/loans/LoansPage'
+import ManualPage from '@/pages/manual/ManualPage'
+import ReportPage from '@/pages/report/ReportPage'
+import { SharedReceipts } from '@/features/receipts'
 import { isNative } from '@/shared/lib/platform'
 
 export const router = createBrowserRouter([
   {
-    element: <AppShell />,
+    element: <><SharedReceipts /><AppShell /></>,
     children: [
       { index: true, element: <HomePage /> },
       { path: 'budget', element: <BudgetPage /> },
@@ -34,6 +43,12 @@ export const router = createBrowserRouter([
       { path: 'transactions', element: <TransactionsPage /> },
       { path: 'transactions/pending', element: <PendingTransactionsPage /> },
       { path: 'transactions/new', element: <NewTransactionPage /> },
+      { path: 'transactions/:id/edit', element: <EditTransactionPage /> },
+      { path: 'fixed', element: <FixedExpensesPage /> },
+      { path: 'loans', element: <LoansPage /> },
+      { path: 'report', element: <ReportPage /> },
+      { path: 'receipts', element: <ReceiptsPage /> },
+      { path: 'receipts/new', element: <NewReceiptPage /> },
       { path: 'week', element: <WeekPage /> },
       { path: 'week/backlog', element: <BacklogPage /> },
       { path: 'debts', element: <DebtsPage /> },
@@ -43,7 +58,8 @@ export const router = createBrowserRouter([
       { path: 'simulator/purchase', element: <PurchaseSimulatorPage /> },
       { path: 'catalogs', element: <CatalogsPage /> },
       { path: 'settings', element: <SettingsPage /> },
-      ...(isNative ? [{ path: 'settings/capture', element: <CapturePage /> }, { path: 'settings/backup', element: <BackupPage /> }] : []),
+      { path: 'manual', element: <ManualPage /> },
+      ...(isNative ? [{ path: 'settings/capture', element: <CapturePage /> }, { path: 'settings/backup', element: <BackupPage /> }, { path: 'settings/reminders', element: <RemindersPage /> }] : []),
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

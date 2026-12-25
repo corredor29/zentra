@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# El lector de comprobantes crea estas clases por su nombre al arrancar
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

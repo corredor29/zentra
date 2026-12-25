@@ -1,4 +1,4 @@
-export type TxSource = 'manual' | 'mobile' | 'activity'
+export type TxSource = 'manual' | 'mobile' | 'activity' | 'receipt'
 export type TxStatus = 'PENDING' | 'POSTED'
 
 export interface Tx {
@@ -13,6 +13,8 @@ export interface Tx {
   source: TxSource
   status: TxStatus
   note?: string
+  /** What this movement paid. Deleting it leaves that pending again. */
+  linkedTo?: 'installment' | 'goal' | 'fixed'
 }
 
 export interface TxGroup { date: string; items: Tx[] }

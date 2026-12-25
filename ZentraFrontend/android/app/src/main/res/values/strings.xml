@@ -5,4 +5,12 @@
     <string name="package_name">com.corredor29.zentra</string>
     <string name="custom_url_scheme">com.corredor29.zentra</string>
     <string name="capture_service_label">Zentra · Captura de pagos</string>
+    <string name="share_receipt_label">Registrar en Zentra</string>
+    <string name="widget_name">Zentra: hoy</string>
+    <string name="widget_description">Lo que puedes gastar hoy y un botón para registrar un gasto.</string>
+    <string name="widget_label">Hoy puedes gastar</string>
+    <string name="widget_label_over">Hoy te pasaste por</string>
+    <string name="widget_empty">Abre Zentra</string>
+    <string name="widget_updated">Al %1$s</string>
+    <string name="widget_add">Registrar gasto</string>
 </resources>

@@ -1,4 +1,7 @@
 export * from './types'
+export { useMonth, type MonthOption } from './hooks/useMonth'
+export { MonthSelect, monthLabel } from './components/MonthSelect'
+export { CopyMonthOffer } from './components/CopyMonthOffer'
 export { FreeCashflowMeter, type FreeCashflowMeterProps } from './components/FreeCashflowMeter'
 export { ReassignBudgetSheet, type ReassignBudgetSheetProps } from './components/ReassignBudgetSheet'
 export { useOverdraft } from './hooks/useOverdraft'

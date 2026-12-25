@@ -16,7 +16,7 @@ export const toKind = (code = ''): AccountKind => {
 const toAccount = (o: Loose): CatalogsAccount => {
   const code = s(o, 'accountTypeCode', 'kind', 'type')
   return { id: s(o, 'id', 'financialAccountId') ?? '', name: s(o, 'name', 'accountName', 'displayName') ?? 'Cuenta', kind: toKind(code), accountTypeCode: code,
-    institutionId: s(o, 'institutionId'), institutionName: s(o, 'institutionName') }
+    institutionId: s(o, 'institutionId'), institutionName: s(o, 'institutionName'), currentBalance: n(o, 'currentBalance') }
 }
 const toType = (o: Loose): AccountType => { const code = s(o, 'code', 'accountTypeCode', 'id') ?? ''; return { id: s(o, 'id') ?? '', code, name: s(o, 'name', 'displayName') ?? code, kind: toKind(code) } }
 const toInstitution = (o: Loose): Institution => ({ id: s(o, 'id', 'institutionId') ?? '', name: s(o, 'name', 'institutionName') ?? '', androidPackageName: s(o, 'androidPackageName') })
@@ -29,6 +29,12 @@ const toMerchant = (o: Loose): Merchant => ({ id: s(o, 'id', 'merchantId') ?? ''
 
 export const catalogsApi = {
   createAccount: (body: CreateAccountInput) => api.post<unknown>(CATALOG_PATHS.accounts, body),
+  updateAccount: (id: string, { initialBalance, ...body }: CreateAccountInput) => api.put<unknown>(CATALOG_PATHS.account(id), { ...body, currentBalance: initialBalance }),
+  removeAccount: (id: string) => api.delete<void>(CATALOG_PATHS.account(id)),
+  saveCategory: (body: { name: string; categoryGroupId: string; colorHex: string; iconName: string }, id?: string) => (id ? api.put<unknown>(BUDGET_PATHS.category(id), body) : api.post<unknown>(BUDGET_PATHS.categories, body)),
+  removeCategory: (id: string) => api.delete<void>(BUDGET_PATHS.category(id)),
+  updateMerchant: (id: string, defaultCategoryId?: string) => api.put<unknown>(CATALOG_PATHS.merchant(id), { defaultCategoryId }),
+  removeMerchant: (id: string) => api.delete<void>(CATALOG_PATHS.merchant(id)),
   listAccounts: async () => arr(await api.get<unknown>(CATALOG_PATHS.accounts)).map(toAccount),
   listAccountTypes: async () => arr(await api.get<unknown>(CATALOG_PATHS.accountTypes)).map(toType),
   listInstitutions: async () => arr(await api.get<unknown>(CATALOG_PATHS.institutions)).map(toInstitution),

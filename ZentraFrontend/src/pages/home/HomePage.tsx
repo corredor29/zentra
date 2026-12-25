@@ -1,7 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BudgetHeader, CategoryEnvelope, useDashboard } from '@/features/budgets'
+import { BudgetHeader, CategoryEnvelope, CopyMonthOffer, useDashboard } from '@/features/budgets'
 import { usePendingSummary } from '@/features/transactions'
+import type { listFixed } from '@/local/fixed'
+import type { listLoans } from '@/local/loans'
+import { FIXED_PATHS, LOAN_PATHS } from '@/shared/api/paths'
+import { useApi } from '@/shared/api/useApi'
 import {
   EmptyEnvelope, ErrorState, HeroEnvelope, HeroFact, HomeSkeleton, LuBell, LuCheck, LuChevronRight, LuSettings, LuSmartphone,
   Sheet, cn, formatCop, useSignalItems, useSignals,
@@ -23,6 +27,8 @@ export default function HomePage() {
   const navigate = useNavigate()
   const { state, data, reload } = useDashboard()
   const pending = usePendingSummary()
+  const { data: fixed } = useApi<ReturnType<typeof listFixed>>(FIXED_PATHS.all)
+  const { data: loans } = useApi<ReturnType<typeof listLoans>>(LOAN_PATHS.all)
   const signals = useSignalItems()
   const { dismiss } = useSignals()
   const [inboxOpen, setInboxOpen] = useState(false)
@@ -60,13 +66,13 @@ export default function HomePage() {
 
       {state === 'loading' && <HomeSkeleton />}
       {state === 'error' && <ErrorState message="No pudimos cargar tu tablero." onRetry={() => { void reload() }} />}
-      {state === 'empty' && (
+      {state === 'empty' && <CopyMonthOffer period={data && { id: data.periodId, year: data.year, month: data.month }} onStartOver={() => navigate('/budget/setup')} fallback={(
         <EmptyEnvelope
           title="Llena tu primer sobre"
           description="Reparte tus ingresos entre categorías y Zentra te dirá cuánto puedes gastar cada día."
           action={{ label: 'Crear presupuesto', onPress: () => navigate('/budget/setup') }}
         />
-      )}
+      )} />}
 
       {state === 'ready' && data && (
         <>
@@ -105,9 +111,12 @@ export default function HomePage() {
           <h2 className="h-sec mt-8">Este mes</h2>
           <ul className="s1 divide mt-3 overflow-hidden">
             <MonthRow to="/budget" label="Sin asignar" hint={`${daysLeft === 1 ? 'Falta 1 día' : `Faltan ${daysLeft} días`} para cerrar el mes`} value={formatCop(data.unassignedFreeCashFlow)} tone={data.unassignedFreeCashFlow < 0 ? 'text-danger' : undefined} />
+            <MonthRow to="/fixed" label="Gastos fijos" hint={!fixed?.items.length ? 'Arriendo, internet, Netflix…' : fixed.pendingCount ? `Falta pagar ${fixed.pendingCount}` : 'Todo pagado este mes'} value={fixed?.items.length ? formatCop(fixed.pendingTotal) : 'Agregar'} tone={fixed?.items.length ? undefined : 'text-mint'} />
             <MonthRow to="/debts" label="Cuotas de deuda" hint="Apartadas de tus ingresos" value={formatCop(data.totalDebtInstallmentsThisMonth)} />
             <MonthRow to="/debts" label="Ahorro para metas" hint="Apartado de tus ingresos" value={formatCop(data.totalSavingsGoalsThisMonth)} />
+            <MonthRow to="/loans" label="Me deben" hint={loans?.openCount ? 'Lo que prestaste y falta que te paguen' : 'Anota lo que prestas'} value={loans?.openCount ? formatCop(loans.totalOwed) : 'Anotar'} tone={loans?.openCount ? undefined : 'text-mint'} />
           </ul>
+          <Link to="/report" className="cta2 press mt-3 flex min-h-12 items-center justify-center text-[15px]">Ver el reporte del mes</Link>
         </>
       )}
 

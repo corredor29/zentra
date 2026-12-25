@@ -3,9 +3,9 @@ import { BudgetHeader } from '@/features/budgets'
 import { createBackup, parseBackup, type Backup } from '@/local/backup'
 import { localStore } from '@/local/storage'
 import { getDb } from '@/shared/api/http'
+import { LAST_BACKUP_KEY as LAST_KEY, scheduleReminders } from '@/shared/lib/reminders'
 import { Button, Sheet } from '@/shared/ui'
 
-const LAST_KEY = 'zentra-last-backup'
 const dateTime = (iso: string) => new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(iso))
 const isCancelled = (e: unknown) => (e as { code?: string } | null)?.code === 'CANCELLED'
 
@@ -27,6 +27,7 @@ export default function BackupPage() {
     const { uri } = await localStore.pickBackupTarget({ name: `zentra-${now.toISOString().slice(0, 10)}.json` })
     await localStore.writeBackup({ uri, content: await createBackup(await getDb(), now) })
     localStorage.setItem(LAST_KEY, now.toISOString()); setLast(now.toISOString())
+    void scheduleReminders().catch(() => undefined)
     setMessage({ ok: true, text: 'Copia guardada.' })
   })
   const choose = run(async () => setCandidate(await parseBackup((await localStore.readBackup()).content)))

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  AssignCategorySheet, BudgetHeader, CategoryEnvelope, FreeCashflowMeter, ReassignBudgetSheet,
+  AssignCategorySheet, BudgetHeader, CategoryEnvelope, CopyMonthOffer, FreeCashflowMeter, ReassignBudgetSheet,
   toReassignSources, toReassignTarget, useBudgetPeriod,
 } from '@/features/budgets'
 import { EmptyEnvelope, ErrorState, LuPlus, SkeletonBlock, formatCop } from '@/shared/ui'
@@ -33,14 +33,14 @@ export default function BudgetPage() {
     <section>
       <BudgetHeader kick={kick} title="Presupuesto" />
 
-      {isEmpty && (
+      {isEmpty && <CopyMonthOffer period={period} onStartOver={() => navigate('/budget/setup')} fallback={(
         <EmptyEnvelope
           title={`${monthCap} aún no tiene sobres`}
           description={free ? `Tienes ${formatCop(free)} sin repartir. Asígnalos a tus categorías para ver tu tope diario.` : 'Registra tus ingresos y repártelos entre tus categorías para ver tu tope diario.'}
           action={{ label: 'Crear presupuesto', onPress: () => navigate('/budget/setup') }}
           secondary={{ label: 'Ir a ingresos', onPress: () => navigate('/budget/incomes') }}
         />
-      )}
+      )} />}
 
       {state === 'loading' && <><SkeletonBlock h={240} rounded="lg" /><div className="env-grid mt-6">{[0, 1, 2, 3].map((k) => <SkeletonBlock key={k} h={118} rounded="lg" />)}</div></>}
       {state === 'error' && <ErrorState message="No pudimos cargar tus categorías." onRetry={reload} />}

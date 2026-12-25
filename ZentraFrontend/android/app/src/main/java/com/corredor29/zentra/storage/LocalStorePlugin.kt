@@ -7,6 +7,7 @@ import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.net.Uri
+import android.util.Base64
 import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -66,7 +67,7 @@ class LocalStorePlugin : Plugin() {
     // El destino se elige antes de generar la copia: Android limita a 1 MB lo que se guarda mientras el selector está abierto
     @PluginMethod
     fun pickBackupTarget(call: PluginCall) = pick(
-        call, Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, call.getString("name")), "onTargetPicked"
+        call, Intent(Intent.ACTION_CREATE_DOCUMENT).setType(call.getString("mime") ?: "application/json").putExtra(Intent.EXTRA_TITLE, call.getString("name")), "onTargetPicked"
     )
 
     @ActivityCallback
@@ -76,11 +77,11 @@ class LocalStorePlugin : Plugin() {
     }
 
     @PluginMethod
-    fun writeBackup(call: PluginCall) = attempt(call, "No pudimos guardar la copia.") {
+    fun writeBackup(call: PluginCall) = attempt(call, "No pudimos guardar el archivo.") {
         val uri = Uri.parse(requireNotNull(call.getString("uri")))
-        val content = requireNotNull(call.getString("content"))
+        val bytes = call.getString("base64")?.let { Base64.decode(it, Base64.DEFAULT) } ?: requireNotNull(call.getString("content")).toByteArray()
         val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Sin acceso al archivo")
-        output.use { it.write(content.toByteArray()) }
+        output.use { it.write(bytes) }
         call.resolve()
     }
 

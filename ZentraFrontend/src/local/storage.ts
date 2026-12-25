@@ -9,8 +9,9 @@ interface LocalStorePlugin {
   /** One SQLite transaction. */
   write(options: { changes: Change[] }): Promise<void>
   /** Lets the user choose where the file goes. Rejects with code CANCELLED when they go back. */
-  pickBackupTarget(options: { name: string }): Promise<{ uri: string }>
-  writeBackup(options: { uri: string; content: string }): Promise<void>
+  pickBackupTarget(options: { name: string; mime?: string }): Promise<{ uri: string }>
+  /** Text in `content` or bytes in `base64`. */
+  writeBackup(options: { uri: string; content?: string; base64?: string }): Promise<void>
   readBackup(): Promise<{ content: string }>
 }
 

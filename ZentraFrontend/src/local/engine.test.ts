@@ -160,6 +160,10 @@ describe('captura de pagos', () => {
     ['Cobro por $7.000', 7_000, 'Comercio por clasificar'],
   ])('lee «%s»', (text, amount, merchant) => expect(parseNotice(text)).toEqual({ kind: 'payment', amount, merchant }))
 
+  it.each([
+    ['Enviaste 20.000 pesos a Juan Perez', 'Juan Perez'], ['Transferencia enviada. 20.000 COP a Juan Perez', 'Juan Perez'],
+    ['Enviaste COP 20.000 a Juan Perez', 'Juan Perez'], ['Tu transferencia por $20.000 a Juan Perez fue exitosa', 'Juan Perez'],
+  ])('lee la transferencia «%s»', (text, merchant) => expect(parseNotice(text)).toEqual({ kind: 'payment', amount: 20_000, merchant }))
   it.each([['Te enviaron $50.000', 'inflow'], ['Juan te envió $50.000. Ya los tienes', 'inflow'], ['Recibiste una transferencia por $50.000', 'inflow'], ['Tu clave dinámica es 123456', 'ignored']])('no cuenta como gasto «%s»', (text, kind) => expect(parseNotice(text).kind).toBe(kind))
   it('entiende los dos formatos de miles', () => expect(['45.900', '45,900.00', '45.900,00', '1,234,567', '900'].map(parseCop)).toEqual([45_900, 45_900, 45_900, 1_234_567, 900]))
 })
@@ -191,5 +195,30 @@ describe('datos', () => {
     const good = JSON.parse(await createBackup(db))
     const bad = ['hola', '{}', 'null', JSON.stringify({ ...good, version: 99 }), JSON.stringify({ ...good, data: { ...good.data, budgets: [{ id: 'x' }] } }), JSON.stringify({ ...good, data: { ...good.data, accounts: 'x' } })]
     for (const text of bad) await expect(parseBackup(text), text.slice(0, 40)).rejects.toThrow()
+  })
+})
+
+describe('comprobantes', () => {
+  const file = (extra = {}) => call('POST', '/api/transactions/receipts', {
+    monthlyPeriodId: period, financialAccountId: account, recipient: 'Juan Perez', reason: 'Mercado', totalAmount: 30_000, occurredAt: now.toISOString(), categorySplits: [{ categoryId: food, allocatedAmount: 30_000 }], ...extra,
+  })
+  it('guarda persona, motivo, fecha y hora, y descuenta del sobre', async () => {
+    await budget(food, 100_000)
+    const tx = await file()
+    expect(tx).toMatchObject({ source: 'receipt', recipient: 'Juan Perez', reason: 'Mercado', totalAmount: 30_000, occurredAt: now.toISOString() })
+    expect((await board()).categoryBudgets.find((c: { categoryId: string }) => c.categoryId === food).availableAmount).toBe(70_000)
+    expect((await call('GET', `/api/transactions/periods/${period}`))[0]).toMatchObject({ recipient: 'Juan Perez', reason: 'Mercado' })
+  })
+  it('no cuenta dos veces el mismo pago, salvo que se confirme', async () => {
+    await file()
+    await expect(file()).rejects.toMatchObject({ code: 'DUPLICATE_PAYMENT' })
+    await file({ allowDuplicate: true })
+    await notice('n1', 'Pagaste $77.000 en Tienda Nueva')
+    await expect(file({ totalAmount: 77_000, categorySplits: [{ categoryId: food, allocatedAmount: 77_000 }] })).rejects.toMatchObject({ code: 'DUPLICATE_PAYMENT' })
+  })
+  it('respeta el saldo del sobre y exige a quién se envió', async () => {
+    await budget(food, 10_000)
+    await expect(file()).rejects.toMatchObject({ code: 'BUDGET_OVERDRAFT' })
+    await expect(file({ recipient: ' ' })).rejects.toThrow('no puede estar vacío')
   })
 })

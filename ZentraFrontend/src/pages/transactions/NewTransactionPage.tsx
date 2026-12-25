@@ -51,7 +51,10 @@ export default function NewTransactionPage() {
           action={{ label: 'Crear presupuesto', onPress: () => navigate('/budget/setup') }}
         />
       ) : (
+        <>
+        <button type="button" onClick={() => navigate('/receipts')} className="cta2 press mb-3 min-h-12 w-full text-[15px]">Usar un comprobante</button>
         <QuickAddForm categories={categories} blockedCategoryIds={blocked} onSave={handleSave} onReassign={setReassignCategoryId} saving={saving} />
+        </>
       )}
       <ReassignBudgetSheet open={!!target} target={target} sources={sources} onConfirm={reassign} onClose={() => setReassignCategoryId(null)} />
       {overdraft.sheet}

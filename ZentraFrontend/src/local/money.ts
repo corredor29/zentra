@@ -1,4 +1,4 @@
-import { addNotice, findOverdraft, getPeriod, installmentFor, openPeriod, periodOfDay, watchingBudgets } from './budget'
+import { addNotice, findOverdraft, getPeriod, installmentFor, openPeriod, unpaidFixed, watchingBudgets } from './budget'
 import { ACCOUNT_TYPES, DEBT_TYPES, INSTITUTIONS, RuleError, addMonths, dayOf, found, isDay, newId, requireAmount, requireInt, requireText, round2, sum } from './core'
 import type { Capture, Debt, Goal, Transaction, Tx } from './db'
 
@@ -17,24 +17,51 @@ export const accountView = (tx: Tx, id: string) => {
 }
 export const listAccounts = (tx: Tx) => tx.list('accounts').sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((a) => accountView(tx, a.id))
 export function createAccount(tx: Tx, body: Body) {
+  const row = tx.put('accounts', { id: newId(), createdAt: tx.now.toISOString(), ...accountFields(tx, body) })
+  return accountView(tx, row.id)
+}
+function accountFields(tx: Tx, body: Body, id?: string) {
   const name = requireText(body.name, 'El nombre', 80)
-  if (tx.list('accounts', (a) => a.name.toLowerCase() === name.toLowerCase()).length) throw new RuleError(`Ya tienes una cuenta con el nombre '${name}'.`)
+  if (tx.list('accounts', (a) => a.id !== id && a.name.toLowerCase() === name.toLowerCase()).length) throw new RuleError(`Ya tienes una cuenta con el nombre '${name}'.`)
   const type = found(ACCOUNT_TYPES.find((t) => t.id === body.accountTypeId), 'El tipo de cuenta no existe.')
   const institution = found(INSTITUTIONS.find((i) => i.id === body.institutionId), 'La institución no existe.')
   const initialBalance = Number(body.initialBalance ?? 0)
   if (!Number.isFinite(initialBalance) || (initialBalance < 0 && type.code !== 'CREDIT_CARD')) throw new RuleError('El saldo inicial no es válido.')
-  const row = tx.put('accounts', { id: newId(), accountTypeCode: type.code, institutionId: institution.id, name, initialBalance: round2(initialBalance), createdAt: tx.now.toISOString() })
-  return accountView(tx, row.id)
+  return { accountTypeCode: type.code, institutionId: institution.id, name, initialBalance: round2(initialBalance) }
+}
+/** The user types what the account has today; the starting balance is worked out from it. */
+export function updateAccount(tx: Tx, id: string, body: Body) {
+  const view = accountView(tx, id)
+  const fields = accountFields(tx, { ...body, initialBalance: body.currentBalance ?? view.currentBalance }, id)
+  tx.put('accounts', { ...tx.get('accounts', id)!, ...fields, initialBalance: round2(fields.initialBalance - (view.currentBalance - view.initialBalance)) })
+  return accountView(tx, id)
+}
+export function removeAccount(tx: Tx, id: string) {
+  const { name } = accountView(tx, id)
+  const used = tx.list('transactions', (t) => t.accountId === id).length || tx.list('incomes', (i) => i.accountId === id).length
+    || tx.list('goals', (g) => g.accountId === id).length || tx.list('debts', (d) => d.card?.financialAccountId === id).length
+  if (used) throw new RuleError(`'${name}' tiene movimientos, ingresos o metas: no se puede eliminar. Puedes cambiarle el nombre.`, 409)
+  tx.remove('accounts', id)
+}
+
+// ---- Merchants ----
+export function updateMerchant(tx: Tx, id: string, body: Body) {
+  const row = found(tx.get('merchants', id), 'El comercio no existe.')
+  tx.put('merchants', { ...row, defaultCategoryId: body.defaultCategoryId ? found(tx.get('categories', String(body.defaultCategoryId)), 'La categoría no existe.').id : null })
 }
 
 // ---- Transactions ----
 export const transactionView = (tx: Tx, t: Transaction) => ({
   id: t.id, description: t.description, totalAmount: t.amount, isInflow: t.isInflow, financialAccountName: tx.get('accounts', t.accountId)?.name ?? '',
-  merchantName: tx.get('merchants', t.merchantId)?.name ?? null, occurredAt: t.occurredAt,
+  financialAccountId: t.accountId, merchantName: tx.get('merchants', t.merchantId)?.name ?? null, occurredAt: t.occurredAt,
+  linkedTo: t.installmentId ? 'installment' : t.goalId ? 'goal' : t.fixedExpenseId ? 'fixed' : null,
+  source: t.receipt ? 'receipt' : null, recipient: t.receipt?.recipient ?? null, reason: t.receipt?.reason ?? null,
   categorySplits: t.splits.map((s) => { const c = tx.get('categories', s.categoryId); return { categoryId: s.categoryId, categoryName: c?.name ?? '', colorHex: c?.colorHex ?? '#3B82F6', iconName: c?.iconName ?? 'tag', allocatedAmount: s.amount } }),
 })
 
-export function register(tx: Tx, body: Body): Transaction {
+export const register = (tx: Tx, body: Body): Transaction => watchingBudgets(tx, () => record(tx, body))
+
+function record(tx: Tx, body: Body, id: string = newId()): Transaction {
   const period = getPeriod(tx, body.monthlyPeriodId)
   const account = found(tx.get('accounts', String(body.financialAccountId)), 'La cuenta no existe.')
   const amount = requireAmount(body.totalAmount, 'El monto')
@@ -51,15 +78,70 @@ export function register(tx: Tx, body: Body): Transaction {
   const goal = body.savingsGoalId ? found(tx.get('goals', String(body.savingsGoalId)), 'La meta no existe.') : null
   if (!isInflow) for (const s of splits) { const overdraft = findOverdraft(tx, period.id, s.categoryId, s.amount); if (overdraft) throw overdraft }
 
-  return watchingBudgets(tx, () => {
-    const row = tx.put('transactions', {
-      id: newId(), periodId: period.id, accountId: account.id, merchantId: body.merchantId ? String(body.merchantId) : null,
-      description: requireText(body.description, 'La descripción', 200), amount, isInflow, occurredAt: occurredAt.toISOString(), splits, installmentId, goalId: goal?.id ?? null,
-    })
-    if (installmentId) settleInstallment(tx, installmentId)
-    if (goal) refreshGoal(tx, goal)
-    return row
+  // Same envelope and same amount as a monthly expense still to be paid: this is its payment.
+  const fixedExpenseId = body.fixedExpenseId !== undefined ? body.fixedExpenseId as string | null
+    : !isInflow && splits.length === 1 && !installmentId && !goal ? unpaidFixed(tx, period, splits[0].categoryId).find((f) => f.amount === amount)?.id ?? null : null
+
+  const row = tx.put('transactions', {
+    id, periodId: period.id, accountId: account.id, merchantId: body.merchantId ? String(body.merchantId) : null,
+    description: requireText(body.description, 'La descripción', 200), amount, isInflow, occurredAt: occurredAt.toISOString(), splits, installmentId, goalId: goal?.id ?? null, fixedExpenseId,
   })
+  if (installmentId) settleInstallment(tx, installmentId)
+  if (goal) refreshGoal(tx, goal)
+  return row
+}
+
+/** The month a payment belongs to, even when it is filed later. */
+const periodAt = (tx: Tx, at: Date) => { const [year, month] = dayOf(at).split('-').map(Number); return openPeriod(tx, year, month) }
+
+/** Undoes the movement and files it again with the corrections, under the same id. */
+export function updateTransaction(tx: Tx, id: string, body: Body): Transaction {
+  const old = found(tx.get('transactions', id), 'El movimiento no existe.')
+  const at = new Date(String(body.occurredAt ?? old.occurredAt))
+  if (Number.isNaN(at.getTime())) throw new RuleError('La fecha o la hora no son válidas.')
+  const amount = requireAmount(body.totalAmount ?? old.amount, 'El monto')
+  const categoryId = body.categoryId ? String(body.categoryId) : old.splits.length === 1 ? old.splits[0].categoryId : null
+  const receipt = old.receipt && { recipient: requireText(body.description ?? old.receipt.recipient, 'La persona o comercio', 80), reason: String(body.reason ?? '').trim() ? requireText(body.reason, 'El motivo', 150) : null }
+  return watchingBudgets(tx, () => {
+    removeTransaction(tx, id)
+    const row = record(tx, {
+      monthlyPeriodId: periodAt(tx, at).id, financialAccountId: body.financialAccountId ?? old.accountId, merchantId: old.merchantId, description: body.description ?? old.description,
+      totalAmount: amount, isInflow: old.isInflow, occurredAt: at.toISOString(), debtInstallmentId: old.installmentId, savingsGoalId: old.goalId, fixedExpenseId: old.fixedExpenseId ?? null,
+      categorySplits: categoryId ? [{ categoryId, allocatedAmount: amount }] : old.splits.map((s) => ({ categoryId: s.categoryId, allocatedAmount: s.amount })),
+    }, id)
+    return receipt ? tx.put('transactions', { ...row, receipt }) : row
+  })
+}
+
+const SAME_PAYMENT_MS = 10 * 60_000
+/** An expense read from a receipt: it belongs to the month it was paid, and the same payment is not counted twice by accident. */
+export function registerReceipt(tx: Tx, body: Body): Transaction {
+  const recipient = requireText(body.recipient, 'La persona o comercio', 80)
+  const reason = String(body.reason ?? '').trim() ? requireText(body.reason, 'El motivo', 150) : null
+  const amount = requireAmount(body.totalAmount, 'El monto')
+  const at = new Date(String(body.occurredAt))
+  if (Number.isNaN(at.getTime())) throw new RuleError('La fecha o la hora no son válidas.')
+  if (!body.allowDuplicate) {
+    const near = (iso: string) => Math.abs(new Date(iso).getTime() - at.getTime()) <= SAME_PAYMENT_MS
+    if (tx.list('transactions', (t) => !t.isInflow && t.amount === amount && near(t.occurredAt)).length) {
+      throw new RuleError('Ya tienes un gasto por el mismo monto y a la misma hora.', 409, 'DUPLICATE_PAYMENT')
+    }
+    if (tx.list('captures', (c) => !c.transactionId && c.amount === amount && near(c.capturedAt)).length) {
+      throw new RuleError('Este pago ya está en «Por clasificar».', 409, 'DUPLICATE_PAYMENT')
+    }
+  }
+  const row = register(tx, { ...body, monthlyPeriodId: periodAt(tx, at).id, description: recipient, isInflow: false, occurredAt: at.toISOString() })
+  return tx.put('transactions', { ...row, receipt: { recipient, reason } })
+}
+
+/** Who was paid before, with the envelope used the last time. */
+export function knownPeople(tx: Tx) {
+  const people = new Map<string, { name: string; categoryId: string | null }>()
+  for (const t of tx.list('transactions', (row) => !!row.receipt).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))) {
+    const key = t.receipt!.recipient.toLowerCase()
+    if (!people.has(key)) people.set(key, { name: t.receipt!.recipient, categoryId: t.splits[0]?.categoryId ?? null })
+  }
+  return [...people.values()]
 }
 
 export function removeTransaction(tx: Tx, id: string) {
@@ -140,10 +222,11 @@ export const UNKNOWN_MERCHANT = 'Comercio por clasificar'
 const word = (alternatives: string) => new RegExp(`(?<!\\p{L})(?:${alternatives})(?!\\p{L})`, 'iu')
 const INFLOW = word('recibiste|te\\s+(?:enviaron|envi[oó]|consignaron|consign[oó]|transfirieron|transfiri[oó]|abonaron|abon[oó]|pagaron|pag[oó])')
 const OUTFLOW = word('pagaste|compraste|compra|enviaste|transferiste|retiraste|retiro')
-const AMOUNT = /\$\s?([0-9][0-9.,]*)/
+/** Banks write "$20.000", "COP 20.000", "20.000 COP" or "20.000 pesos". The $ form wins when there are several. */
+const AMOUNTS = [/\$\s?([0-9][0-9.,]*)/, /(?<!\p{L})COP\s?([0-9][0-9.,]*)/iu, /([0-9][0-9.,]*)\s?(?:COP|pesos)(?!\p{L})/iu]
 const MERCHANT = /(?<!\p{L})(?:en|a)\s+([\p{L}\p{N}\s.\-&*']+)/iu
 /** Where the merchant ends and the rest of the sentence begins. */
-const MERCHANT_END = /\s+(?:a\s+las|el\s+\d|con\s+tu|con\s+la|desde\s+tu|por\s+\$?|ref\b).*$/iu
+const MERCHANT_END = /\s+(?:a\s+las|el\s+\d|con\s+tu|con\s+la|desde\s+tu|por\s+\$?|fue\s|ref\b).*$/iu
 
 /** "45.900", "1.234.567,50" and "45,900.00" are all written by Colombian banks. */
 export function parseCop(raw: string): number {
@@ -156,7 +239,7 @@ export function parseCop(raw: string): number {
 
 export function parseNotice(text: string): { kind: 'payment'; amount: number; merchant: string } | { kind: 'inflow' | 'ignored' } {
   if (INFLOW.test(text) && !OUTFLOW.test(text)) return { kind: 'inflow' }
-  const amount = parseCop(AMOUNT.exec(text)?.[1] ?? '')
+  const amount = parseCop(AMOUNTS.map((a) => a.exec(text)?.[1]).find(Boolean) ?? '')
   if (amount <= 0) return { kind: 'ignored' }
   const merchant = (MERCHANT.exec(text)?.[1] ?? '').replace(/\s+/g, ' ').replace(MERCHANT_END, '').replace(/[\s.,\-&]+$/, '').trim().slice(0, 120)
   return { kind: 'payment', amount, merchant: merchant || UNKNOWN_MERCHANT }
@@ -190,8 +273,7 @@ export function capture(tx: Tx, notice: { id: string; bankPackage: string; text:
   // Registers by itself only when nothing has to be guessed; otherwise the user decides.
   const merchant = findMerchant(tx, row.merchantName)
   const category = tx.get('categories', merchant?.defaultCategoryId)
-  const [year, month] = dayOf(row.capturedAt).split('-').map(Number)
-  const period = openPeriod(tx, year, month)
+  const period = periodAt(tx, new Date(row.capturedAt))
   const accounts = tx.list('accounts', (a) => a.institutionId === institution.id)
   if (merchant && category && accounts.length === 1 && !findOverdraft(tx, period.id, category.id, row.amount)) {
     row = registerCapture(tx, row, period.id, accounts[0].id, category.id, merchant.id)
@@ -213,9 +295,7 @@ export function reconcile(tx: Tx, body: Body) {
     const learn = body.saveCategoryAsDefaultForMerchant !== false
     merchantId = tx.put('merchants', { id: known?.id ?? newId(), name: known?.name ?? row.merchantName, defaultCategoryId: learn ? category.id : known?.defaultCategoryId ?? null }).id
   }
-  // The payment belongs to the month it was made, even when it is filed later.
-  const period = periodOfDay(tx, dayOf(row.capturedAt)) ?? getPeriod(tx, body.monthlyPeriodId)
-  registerCapture(tx, row, period.id, String(body.financialAccountId), category.id, merchantId)
+  registerCapture(tx, row, periodAt(tx, new Date(row.capturedAt)).id, String(body.financialAccountId), category.id, merchantId)
 }
 export function dismissCapture(tx: Tx, id: string) {
   if (found(tx.get('captures', id), 'El pago capturado no existe.').transactionId) throw new RuleError('Este pago ya fue registrado; elimina el movimiento.')

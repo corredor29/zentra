@@ -1,7 +1,8 @@
 import { RuleError } from './core'
 import type { Db } from './db'
 
-const VERSION = 1
+/** 2: fixed expenses and loans. An older app must refuse the file instead of losing them. */
+const VERSION = 2
 
 export interface Backup { createdAt: string; data: Record<string, { id: string }[]> }
 

@@ -5,7 +5,8 @@ import type { AsyncState } from '@/shared/ui'
 import { transactionsApi } from '../api/transactionsApi'
 import type { PendingMobileNotificationResponse, ReconcileMobileNotificationRequest, Tx } from '../types'
 
-export function useTransactions() {
+/** `monthId` shows another month; without it, the current one. */
+export function useTransactions(monthId?: string) {
   const [state, setState] = useState<AsyncState>('loading')
   const [txs, setTxs] = useState<Tx[]>([])
   const [pending, setPending] = useState<PendingMobileNotificationResponse[]>([])
@@ -14,14 +15,14 @@ export function useTransactions() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setState('loading')
     try {
-      const period = await budgetsApi.getCurrentPeriod()
-      setPeriodId(period.id)
-      const [t, p] = await Promise.all([transactionsApi.list(period.id), transactionsApi.pending()])
+      const id = monthId ?? (await budgetsApi.getCurrentPeriod()).id
+      setPeriodId(id)
+      const [t, p] = await Promise.all([transactionsApi.list(id), transactionsApi.pending()])
       setTxs(t); setPending(p); setState(t.length || p.length ? 'ready' : 'empty')
     } catch {
       if (!silent) setState('error')
     }
-  }, [])
+  }, [monthId])
 
   useEffect(() => { void load() }, [load])
   useInvalidation(['transactions', 'pending'], () => { void load(true) })

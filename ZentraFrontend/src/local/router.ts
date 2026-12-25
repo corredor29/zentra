@@ -1,12 +1,17 @@
 import {
-  addIncome, budgetStatus, createCategory, dashboard, getBudget, getPeriod, listCategories, openPeriod, periodBudgets, reallocate, saveSnapshot, simulatePurchase, today, upsertBudget,
+  addIncome, budgetStatus, copyMonth, copySource, createCategory, dashboard, getBudget, getPeriod, listCategories, listPeriods, openPeriod, periodBudgets, reallocate, removeBudget, removeCategory, saveSnapshot,
+  simulatePurchase, today, updateCategory, updateIncome, upsertBudget,
 } from './budget'
 import { ACCOUNT_TYPES, CATEGORY_GROUPS, DEBT_TYPES, INSTITUTIONS, RuleError, daysInMonth, found, newId, requireAmount, requireInt, requireText } from './core'
 import type { Db, Tx } from './db'
+import { listFixed, payFixed, removeFixed, saveFixed, unlinkFixed } from './fixed'
+import { addLoanPayment, getLoan, listLoans, removeLoan, removeLoanPayment, saveLoan } from './loans'
 import {
-  accountView, createAccount, createDebt, createGoal, debtView, dismissCapture, goalView, listAccounts, payInstallment, pendingCaptures, reconcile, register, removeTransaction, transactionView,
+  accountView, createAccount, createDebt, createGoal, debtView, dismissCapture, goalView, knownPeople, listAccounts, payInstallment, pendingCaptures, reconcile, registerReceipt, register,
+  removeAccount, removeTransaction, transactionView, updateAccount, updateMerchant, updateTransaction,
 } from './money'
 import { backlog, board, complete, createActivity, removeActivity, schedule, toBacklog } from './planner'
+import { report } from './report'
 
 type Handler = (tx: Tx, params: string[], body: Record<string, unknown>) => unknown
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -26,12 +31,19 @@ const routes: [Method, string, Handler][] = [
     if (Number(y) === year && Number(m) === month) return dashboard(tx, openPeriod(tx, year, month))
     return dashboard(tx, found(tx.list('periods', (p) => p.year === Number(y) && p.month === Number(m))[0], 'Mes no encontrado.'))
   }],
+  ['GET', '/api/budgets/periods', (tx) => { const [y, m] = today(tx).split('-').map(Number); openPeriod(tx, y, m); return listPeriods(tx) }],
+  ['GET', '/api/budgets/periods/*/copy-source', (tx, [id]) => copySource(tx, id)],
+  ['POST', '/api/budgets/periods/copy', (tx, _p, b) => copyMonth(tx, b)],
+  ['GET', '/api/budgets/periods/*/report', (tx, [id]) => report(tx, id)],
   ['GET', '/api/budgets/periods/*/incomes', (tx, [id]) => tx.list('incomes', (i) => i.periodId === id).map(incomeView)],
   ['POST', '/api/budgets/periods/incomes', (tx, _p, b) => incomeView(addIncome(tx, b))],
+  ['PUT', '/api/budgets/periods/incomes/*', (tx, [id], b) => incomeView(updateIncome(tx, id, b))],
+  ['DELETE', '/api/budgets/periods/incomes/*', (tx, [id]) => tx.remove('incomes', found(tx.get('incomes', id), 'El ingreso no existe.').id)],
   ['PATCH', '/api/budgets/periods/incomes/*/confirm', (tx, [id]) => { tx.put('incomes', { ...found(tx.get('incomes', id), 'El ingreso no existe.'), isConfirmed: true }) }],
   ['GET', '/api/budgets/periods/*/category-budgets', (tx, [id]) => periodBudgets(tx, id)],
   ['POST', '/api/budgets/category-budgets/upsert', (tx, _p, b) => upsertBudget(tx, b)],
   ['GET', '/api/budgets/category-budgets/*', (tx, [id]) => budgetStatus(tx, getBudget(tx, id))],
+  ['DELETE', '/api/budgets/category-budgets/*', (tx, [id]) => removeBudget(tx, id)],
   ['POST', '/api/budgets/reallocations', (tx, _p, b) => { const r = reallocate(tx, b); return { id: r.id, fromCategoryBudgetId: r.fromBudgetId, toCategoryBudgetId: r.toBudgetId, movedAmount: r.amount, reason: r.reason, reallocatedAt: r.at } }],
   ['GET', '/api/budgets/periods/*/daily-snapshots', (tx, [id]) => {
     const period = getPeriod(tx, id)
@@ -43,18 +55,42 @@ const routes: [Method, string, Handler][] = [
   ['POST', '/api/budgets/periods/*/daily-snapshots/recalculate', () => undefined], // every request refreshes today's row
   ['GET', '/api/budgets/categories', (tx) => listCategories(tx)],
   ['POST', '/api/budgets/categories', (tx, _p, b) => createCategory(tx, b)],
+  ['PUT', '/api/budgets/categories/*', (tx, [id], b) => updateCategory(tx, id, b)],
+  ['DELETE', '/api/budgets/categories/*', (tx, [id]) => removeCategory(tx, id)],
+
+  ['GET', '/api/fixed-expenses', (tx) => listFixed(tx)],
+  ['POST', '/api/fixed-expenses', (tx, _p, b) => saveFixed(tx, b)],
+  ['PUT', '/api/fixed-expenses/*', (tx, [id], b) => saveFixed(tx, b, id)],
+  ['DELETE', '/api/fixed-expenses/*', (tx, [id]) => removeFixed(tx, id)],
+  ['POST', '/api/fixed-expenses/*/pay', (tx, [id], b) => payFixed(tx, id, b)],
+  ['POST', '/api/fixed-expenses/*/unlink', (tx, [id]) => unlinkFixed(tx, id)],
+
+  ['GET', '/api/loans', (tx) => listLoans(tx)],
+  ['GET', '/api/loans/*', (tx, [id]) => getLoan(tx, id)],
+  ['POST', '/api/loans', (tx, _p, b) => saveLoan(tx, b)],
+  ['PUT', '/api/loans/*', (tx, [id], b) => saveLoan(tx, b, id)],
+  ['DELETE', '/api/loans/*', (tx, [id]) => removeLoan(tx, id)],
+  ['POST', '/api/loans/*/payments', (tx, [id], b) => addLoanPayment(tx, id, b)],
+  ['DELETE', '/api/loans/*/payments/*', (tx, [id, paymentId]) => removeLoanPayment(tx, id, paymentId)],
 
   ['GET', '/api/transactions/periods/*', (tx, [id]) => tx.list('transactions', (t) => t.periodId === id).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)).map((t) => transactionView(tx, t))],
   ['POST', '/api/transactions', (tx, _p, b) => transactionView(tx, register(tx, b))],
+  ['POST', '/api/transactions/receipts', (tx, _p, b) => transactionView(tx, registerReceipt(tx, b))],
   ['GET', '/api/transactions/mobile-notifications/pending', (tx) => pendingCaptures(tx)],
   ['POST', '/api/transactions/mobile-notifications/reconcile', (tx, _p, b) => reconcile(tx, b)],
   ['DELETE', '/api/transactions/mobile-notifications/*', (tx, [id]) => dismissCapture(tx, id)],
+  ['GET', '/api/transactions/people', (tx) => knownPeople(tx)],
+  ['PUT', '/api/transactions/*', (tx, [id], b) => transactionView(tx, updateTransaction(tx, id, b))],
   ['GET', '/api/transactions/*', (tx, [id]) => transactionView(tx, found(tx.get('transactions', id), 'El movimiento no existe.'))],
   ['DELETE', '/api/transactions/*', (tx, [id]) => removeTransaction(tx, id)],
 
   ['GET', '/api/catalogs/accounts', (tx) => listAccounts(tx)],
   ['GET', '/api/catalogs/accounts/*', (tx, [id]) => accountView(tx, id)],
   ['POST', '/api/catalogs/accounts', (tx, _p, b) => createAccount(tx, b)],
+  ['PUT', '/api/catalogs/accounts/*', (tx, [id], b) => updateAccount(tx, id, b)],
+  ['DELETE', '/api/catalogs/accounts/*', (tx, [id]) => removeAccount(tx, id)],
+  ['PUT', '/api/catalogs/merchants/*', (tx, [id], b) => updateMerchant(tx, id, b)],
+  ['DELETE', '/api/catalogs/merchants/*', (tx, [id]) => tx.remove('merchants', found(tx.get('merchants', id), 'El comercio no existe.').id)],
   ['GET', '/api/catalogs/account-types', () => ACCOUNT_TYPES],
   ['GET', '/api/catalogs/institutions', () => INSTITUTIONS],
   ['GET', '/api/catalogs/category-groups', () => CATEGORY_GROUPS],

@@ -10,6 +10,7 @@ import { invalidate } from '@/shared/api/invalidation'
 import { NOTICE_PATHS } from '@/shared/api/paths'
 import { bankCapture } from '@/shared/lib/bankCapture'
 import { isNative } from '@/shared/lib/platform'
+import { usePhoneSync } from './usePhoneSync'
 import { formatCop, useSignals, type SignalInput } from '@/shared/ui'
 
 const paymentBanner = (p: PendingMobileNotificationResponse): SignalInput => ({
@@ -49,6 +50,7 @@ const collectPayments = () => {
 /** Turns what happens in the engine and in the bank listener into banners and inbox items. */
 export function LocalEventsProvider({ children }: { children: ReactNode }) {
   const { push } = useSignals()
+  usePhoneSync()
   const pushRef = useRef(push)
   pushRef.current = push
 

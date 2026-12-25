@@ -38,7 +38,11 @@ export interface TransactionResponse {
   savingsGoalId?: string | null
   /** Inferred: origin of the tx (manual / mobile capture / completed activity). */
   source?: string | null
+  /** Only on expenses filed from a receipt. */
+  recipient?: string | null
+  reason?: string | null
   isReconciled?: boolean
+  linkedTo?: Tx['linkedTo'] | null
 }
 
 /** FinancialAccountResponse — documented name; fields inferred. */
@@ -63,7 +67,9 @@ export function toTx(o: TransactionResponse & Loose): Tx {
     // Expenses render with "−"; inflows are negative here so <Money value={-amount}> shows them positive.
     amount: Math.abs(Number(o.totalAmount ?? n(o, 'amount'))) * (o.isInflow ? -1 : 1),
     date: o.occurredAt ?? s(o, 'transactionDate', 'createdAt') ?? new Date().toISOString(),
-    source: origin.includes('mobile') ? 'mobile' : origin.includes('activ') ? 'activity' : 'manual',
+    source: origin === 'receipt' ? 'receipt' : origin.includes('mobile') ? 'mobile' : origin.includes('activ') ? 'activity' : 'manual',
+    note: o.reason ?? undefined,
+    linkedTo: o.linkedTo ?? undefined,
     status: o.isReconciled === false ? 'PENDING' : 'POSTED',
   }
 }
@@ -89,7 +95,19 @@ export interface CreateTransactionInput {
   financialAccountId?: string
 }
 
+export interface CreateReceiptInput {
+  monthlyPeriodId: string; financialAccountId?: string; categoryId: string; amount: number; recipient: string; reason?: string; occurredAt: string
+  /** The user confirmed that it is another payment and not the same one again. */
+  allowDuplicate?: boolean
+}
+
+export interface UpdateTransactionInput { description: string; reason?: string; totalAmount: number; occurredAt: string; financialAccountId?: string; categoryId?: string }
+export interface KnownPerson { name: string; categoryId: string | null }
+
 export const transactionsApi = {
+  get: async (id: string) => toTx(await api.get<TransactionResponse & Loose>(TRANSACTION_PATHS.byId(id))),
+  update: (id: string, input: UpdateTransactionInput) => api.put<unknown>(TRANSACTION_PATHS.byId(id), input),
+  people: () => api.get<KnownPerson[]>(TRANSACTION_PATHS.people),
   list: async (periodId: string) => (await api.get<(TransactionResponse & Loose)[]>(TRANSACTION_PATHS.byPeriod(periodId))).map(toTx),
   pending: () => api.get<PendingMobileNotificationResponse[]>(TRANSACTION_PATHS.pendingMobile),
   reconcile: (req: ReconcileMobileNotificationRequest) => api.post<unknown>(TRANSACTION_PATHS.reconcileMobile, req),
@@ -110,5 +128,11 @@ export const transactionsApi = {
     const res = await api.post<TransactionResponse & Loose>(TRANSACTION_PATHS.create, body)
     return res ? toTx(res) : undefined
   },
+  createReceipt: async ({ categoryId, amount, financialAccountId, ...rest }: CreateReceiptInput) => {
+    await api.post<unknown>(TRANSACTION_PATHS.receipts, {
+      ...rest, totalAmount: amount, financialAccountId: financialAccountId ?? await ensureDefaultAccountId(), categorySplits: [{ categoryId, allocatedAmount: amount }],
+    })
+  },
+  remove: (id: string) => api.delete<void>(TRANSACTION_PATHS.byId(id)),
   accounts: async () => (await api.get<(FinancialAccountResponse & Loose)[]>(CATALOG_PATHS.accounts)).map(toAccount),
 }
